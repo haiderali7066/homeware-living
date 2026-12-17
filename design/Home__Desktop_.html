@@ -1,0 +1,738 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homeware &amp; Living — Home (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="454cb0822799e566===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#93000B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#B91C1C',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#141414',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#2B2624',
+        'on-secondary-container': '#F7F3EE',
+        'surface': '#FFFFFF',
+        'on-surface': '#181514',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FAF8F5',
+        'surface-container': '#F5F1EC',
+        'surface-container-high': '#EAE4DC',
+        'on-surface-variant': '#5C534E',
+        'cream-surface': '#F7F3EE',
+        'on-cream-surface': '#181514',
+        'sale-tint': '#FDECEC',
+        'on-sale-tint': '#93000B',
+        'outline': '#8C827B',
+        'outline-variant': '#E6E0D8',
+        'inverse-surface': '#141414',
+        'on-inverse-surface': '#FAF8F5',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section-sm': '32px',
+        'section-md': '48px',
+        'section-lg': '64px',
+        'page-mobile': '16px',
+        'page-desktop': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+
+    <!-- Announcement Bar -->
+    <div class="bg-primary text-on-primary px-page-desktop py-gutter-sm text-center">
+      <p class="font-label text-label-md" data-design-text-token="label-md">Up to 50% OFF | Shop Now</p>
+    </div>
+
+    <!-- Desktop Header -->
+    <header class="sticky top-0 z-30 bg-inverse-surface text-on-inverse-surface border-b border-secondary-container">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-gutter-md px-page-desktop py-gutter-sm">
+        <div class="flex items-center gap-gutter-lg">
+          <button type="button" aria-label="Open category menu" class="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-inverse-surface hover:bg-secondary-container">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">menu</span>
+          </button>
+
+          <a href="HomeDesktop.html" class="inline-flex items-center rounded-sm bg-cream-surface px-gutter-sm py-gutter-xs shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAk1Kw-VTq2QoJ2XIxAh176WjXheu7NWVi6JeG_hajIjDf-PzCoxXeuDVHUemY1bkfAOuax9SQU_gPn83mwyxb2Pa4tDeiDcjiVEmeJfE2gkBvdvNxE9D6uSGQzM44Ul8stHuLsfh39r9AvHHchKsk1EKPRueIR8Q63M6T0B4Gyr9_qNymTrCa2UveYb7yfY4zIuk-u6oY70T_p_6PJs0wxXhvS2owA8FINLmdGm7fKPtxTer9AFCn9yQ0" alt="Homeware &amp; Living logo" class="h-8 w-auto object-contain" data-stitch-original-src="6af5c3b275e707de===../../uploads/whatsapp-image-2026-12-16-at-10-04-23-pm-ad4629.jpg">
+          </a>
+
+          <nav aria-label="Primary navigation" class="flex items-center gap-gutter-md">
+            <a href="HomeDesktop.html" class="font-label text-label-md text-on-inverse-surface underline decoration-primary decoration-2 underline-offset-8" data-design-text-token="label-md">Home</a>
+            <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-md text-outline hover:text-on-inverse-surface" data-design-text-token="label-md">About Us</a>
+            <a href="../contact-desktop/ContactDesktop.html" class="font-label text-label-md text-outline hover:text-on-inverse-surface" data-design-text-token="label-md">Contact Us</a>
+          </nav>
+        </div>
+
+        <form class="flex flex-1 max-w-xl items-center rounded-DEFAULT bg-surface p-1 pl-gutter-md" role="search">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant mr-gutter-sm" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, brands and more..." aria-label="Search products" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+          <button type="submit" class="rounded-sm bg-primary px-gutter-lg py-1.5 font-label text-label-md text-on-primary hover:bg-primary-container" data-design-text-token="label-md">Search</button>
+        </form>
+
+        <div class="flex items-center gap-gutter-lg">
+          <a href="#" class="flex flex-col items-center font-label text-label-sm text-on-inverse-surface hover:text-outline">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm">Account</span>
+          </a>
+          <a href="#" class="relative flex flex-col items-center font-label text-label-sm text-on-inverse-surface hover:text-outline">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_cart</span>
+            <span data-design-text-token="label-sm">Cart</span>
+            <span class="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col">
+
+      <!-- Desktop Hero (Warm Cream Surface) -->
+      <section class="bg-cream-surface py-section-md">
+        <div class="mx-auto max-w-7xl px-page-desktop flex flex-col items-center text-center gap-gutter-md">
+          <span class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant" data-design-text-token="label-sm">New Arrivals · Exclusive Finds</span>
+          <h1 class="font-display text-display-lg text-on-cream-surface text-balance" data-design-text-token="display-lg">Everyday Favourites</h1>
+          <p class="font-headline text-headline-lg text-on-cream-surface">
+            <span data-design-text-token="headline-lg">Up to </span>
+            <span class="text-primary font-display text-display-lg tabular-nums" data-design-text-token="display-lg">50%</span>
+            <span data-design-text-token="headline-lg"> Off</span>
+          </p>
+          <p class="font-body text-body-md text-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-md">
+            Fresh finds. Everyday favourites. A little more joy for your home.
+          </p>
+
+          <!-- COMPONENT: button-with-icon -->
+          <a href="#exclusive" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-xl py-gutter-md text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-container">
+            <span data-design-text-token="label-lg">Shop Sale</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_outward</span>
+          </a>
+
+          <!-- 6-Card Product Showcase Strip -->
+          <div class="grid grid-cols-6 gap-gutter-md w-full pt-gutter-md">
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm -rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQmTKyKi8XogdaN8wlISKKLgq1RUDitGxTVeh-CXFAKoAGug9WY2IbihwNWw5TjpHMRYX9cv0omwe_ZYwGjH6V9az7RjHzOHkHxJIyEx4wuGmwZ2HPsIqxOyyQeSusLmp7-_PJe2dXukqHCeHu4LPfau3bZDMLXp6449QXfhsAHRd9NMeRVJ-04McbQIMvyUKtYl_GelhzI0AJrRtoUj2SfCebIylTbMh7278FbHXwZNTAqbvffhCViA" alt="Handcrafted stoneware mug" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="0ce427f31fa20928===../../images/prod_ceramic_mug.jpg">
+            </div>
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrXDuK68eEgYr4siuhz5Y6qa-4B0O8QTjGN3Qexjh23KA79H77EvNdYTpdGgu__k4gVIm8NV7uzkja6nehqI0XqYE6DwfOJ8VyeaOhJ6Tg__sjjcLK4c9bfumSyuzAa6oNhCvlp9xeT4dHbeY0vAi0XGGNi4af7lOMowpBL66qAGdpN-HBXlfvcJ6x4oD_kFhTpT_9eCxda4hNoce38m0rUe1o11bW2xm_ZHeM297e6VGXnHN1qaEN_Q" alt="Ribbed cream and brass tissue box" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="0f9279e0a6d84cf9===../../images/prod_tissue_box.jpg">
+            </div>
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm -rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDSsJbeSCwVTCmsOHg1fN3HQBwx_Y7A436i9oABzL36Qe03UNNh6JHPRrbLQ09mCNSlPRrGIQDwoOKnZFlH-eIqx-1B7W0lYmQZDdDv-iY5Ihx006NY0i29chRjmMb5SZ895upO6d_bBgzMgtUB0MCe_Gt0I6ZZVpzmVvwD0HRgEkcgkKUxEo3Q5B8VPfRpBiUAMrXGmjq-tpvTEGGw8ZjeacIM0dfsKJlsT5pktPB8-lUp31FJb-xm6OiuYw" alt="Fluted borosilicate carafe" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="7af107a4d04dda93===../../images/prod_glass_pitcher.jpg">
+            </div>
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJo-Y7_f6r3e8Fbj30bVy3iYMgrtjZUCGZl8AF4wjeifB2L6gq3cmtIwUERETXPcMzoPORm3q8swg4IPYBZw_31vtUxKY4Q8CJv4wvpTMnXlDdSed6o9-ukJFSNnTBzkQ7dRWdnv-Cp8vywOP6yBwt8-Y6Exb_JaxtO3RDQHokVoCGNS5qIS4qisayMAdvlsDPrY7_yq3rpMi6hfuQlmopFjmeXmY7GfZWB0U3h1URsYv3c1ulK_VoVDf0" alt="Sage enameled Dutch oven" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="fe5ab4e9be43c765===../../images/prod_cookware_pot.jpg">
+            </div>
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm -rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCY97VYxGJDYFqVi2neDxaej0-YrPBbwePquUdR8fcBY36ejcJK9rqHQBXgVzIgVENmZqX9r0d6B7E4CZeVxrE7No40LWCEZfb13J_GCWePZfRtcGfrR59Z-x8YEdC9ftFiR_T8MthoIBTDu0JwQYXgBymf5leGlFgsjMD0olK7DhnK2dYrhPtsEofwzyZiLI_vREtL_-ovTR_N6RMF-otg1nfaS3RtkHZWlWKw8GMJ35jHPhg8W7yPsdQ" alt="Bamboo-lid glass pantry jars" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="7c24d21dffa4b40e===../../images/prod_storage_jars.jpg">
+            </div>
+            <div class="rounded-lg bg-surface p-gutter-sm border border-outline-variant shadow-sm rotate-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAVfa_HN2u_K9o7PRSG5u3ci6CEFYIPLg2dLa2J5-0nafhRT9hb_mj8Enn5EeN74rhDxs1ELLI8jHpy0JI4cvCDh4VRurTAjrqkqpqdQWVuM6y0QjCvQYneEAfVRz6XWGxBAjnzWcRPkYois1StujeDwRI6hM6TI7TriVeoMNB_yr5RvWZRQyVR9jUfd-IzBS3NC7l0vmIMEvOcjzfK6yCMFaOIZAPgNddEsqpAo_9mPUnwNHbISyqicw" alt="Pleated linen ceramic lamp" class="aspect-square w-full rounded-DEFAULT object-cover" data-stitch-original-src="b0d0116ca221028e===../../images/prod_table_lamp.jpg">
+            </div>
+          </div>
+
+          <!-- Hero Strip Micro-Controls -->
+          <div class="flex w-full items-center justify-between pt-gutter-xs">
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Swipe or tap to explore</span>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" aria-label="Previous featured item" class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+              </button>
+              <button type="button" class="rounded-full border border-outline-variant bg-surface px-gutter-md py-1 font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Pause animation</button>
+              <button type="button" aria-label="Next featured item" class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shop By Category -->
+      <section class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col gap-gutter-lg border-b border-outline-variant">
+        <div class="flex items-end justify-between">
+          <div>
+            <p class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Find Your Everyday Favourites</p>
+            <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Shop By Category</h2>
+          </div>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Swipe to explore →</span>
+        </div>
+
+        <div class="relative flex items-center gap-gutter-md">
+          <div class="grid flex-1 grid-cols-6 gap-gutter-md">
+            <a href="#exclusive" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">dining</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Dinnerware &amp; Serveware</span>
+            </a>
+            <a href="#exclusive" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">coffee</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Drinkware &amp; Tea</span>
+            </a>
+            <a href="#clearance" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">cooking</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cookware &amp; Bakeware</span>
+            </a>
+            <a href="#new-arrivals" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">inventory_2</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Pantry Storage</span>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">light</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Home Lighting</span>
+            </a>
+            <a href="#best-sellers" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex flex-col items-center gap-gutter-sm rounded-md border border-outline-variant bg-surface p-gutter-lg text-center hover:border-primary">
+              <div class="h-14 w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">chair</span>
+              </div>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Living Accents</span>
+            </a>
+          </div>
+        </div>
+        <div class="h-0.5 w-full bg-outline-variant">
+          <div class="h-0.5 w-1/3 bg-on-surface"></div>
+        </div>
+      </section>
+
+      <!-- Exclusive Products (4-Column Desktop Grid) -->
+      <section id="exclusive" class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col gap-gutter-xl border-b border-outline-variant">
+        <div class="flex items-end justify-between">
+          <div>
+            <p class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Discover Our Exclusive Finds</p>
+            <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Exclusive Products</h2>
+          </div>
+          <a href="#exclusive" class="font-label text-label-md text-on-surface underline underline-offset-4" data-design-text-token="label-md">View All ↗</a>
+        </div>
+
+        <div class="grid grid-cols-4 gap-gutter-xl items-stretch">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-25%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQmTKyKi8XogdaN8wlISKKLgq1RUDitGxTVeh-CXFAKoAGug9WY2IbihwNWw5TjpHMRYX9cv0omwe_ZYwGjH6V9az7RjHzOHkHxJIyEx4wuGmwZ2HPsIqxOyyQeSusLmp7-_PJe2dXukqHCeHu4LPfau3bZDMLXp6449QXfhsAHRd9NMeRVJ-04McbQIMvyUKtYl_GelhzI0AJrRtoUj2SfCebIylTbMh7278FbHXwZNTAqbvffhCViA" alt="Terracotta Rim Stoneware Mug" class="h-full w-full object-cover" data-stitch-original-src="0ce427f31fa20928===../../images/prod_ceramic_mug.jpg">
+                <button type="button" aria-label="Add Terracotta Rim Stoneware Mug to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Terracotta Rim Stoneware Mug</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 1,499</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 1,999</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 500</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-20%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrXDuK68eEgYr4siuhz5Y6qa-4B0O8QTjGN3Qexjh23KA79H77EvNdYTpdGgu__k4gVIm8NV7uzkja6nehqI0XqYE6DwfOJ8VyeaOhJ6Tg__sjjcLK4c9bfumSyuzAa6oNhCvlp9xeT4dHbeY0vAi0XGGNi4af7lOMowpBL66qAGdpN-HBXlfvcJ6x4oD_kFhTpT_9eCxda4hNoce38m0rUe1o11bW2xm_ZHeM297e6VGXnHN1qaEN_Q" alt="Ribbed Brass &amp; Cream Tissue Box" class="h-full w-full object-cover" data-stitch-original-src="0f9279e0a6d84cf9===../../images/prod_tissue_box.jpg">
+                <button type="button" aria-label="Add Ribbed Brass Tissue Box to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Ribbed Brass &amp; Cream Tissue Box</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 2,199</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 2,750</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 551</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-30%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDSsJbeSCwVTCmsOHg1fN3HQBwx_Y7A436i9oABzL36Qe03UNNh6JHPRrbLQ09mCNSlPRrGIQDwoOKnZFlH-eIqx-1B7W0lYmQZDdDv-iY5Ihx006NY0i29chRjmMb5SZ895upO6d_bBgzMgtUB0MCe_Gt0I6ZZVpzmVvwD0HRgEkcgkKUxEo3Q5B8VPfRpBiUAMrXGmjq-tpvTEGGw8ZjeacIM0dfsKJlsT5pktPB8-lUp31FJb-xm6OiuYw" alt="Fluted Borosilicate Carafe Set" class="h-full w-full object-cover" data-stitch-original-src="7af107a4d04dda93===../../images/prod_glass_pitcher.jpg">
+                <button type="button" aria-label="Add Fluted Carafe Set to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Fluted Borosilicate Carafe Set</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 2,799</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 3,999</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 1,200</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-22%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCY97VYxGJDYFqVi2neDxaej0-YrPBbwePquUdR8fcBY36ejcJK9rqHQBXgVzIgVENmZqX9r0d6B7E4CZeVxrE7No40LWCEZfb13J_GCWePZfRtcGfrR59Z-x8YEdC9ftFiR_T8MthoIBTDu0JwQYXgBymf5leGlFgsjMD0olK7DhnK2dYrhPtsEofwzyZiLI_vREtL_-ovTR_N6RMF-otg1nfaS3RtkHZWlWKw8GMJ35jHPhg8W7yPsdQ" alt="Bamboo-Lid Pantry Jar Trio" class="h-full w-full object-cover" data-stitch-original-src="7c24d21dffa4b40e===../../images/prod_storage_jars.jpg">
+                <button type="button" aria-label="Add Bamboo-Lid Pantry Jar Trio to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Bamboo-Lid Pantry Jar Trio</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 2,499</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 3,200</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 701</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Stock Clearance (4-Column Desktop Grid) -->
+      <section id="clearance" class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col gap-gutter-xl border-b border-outline-variant">
+        <div class="flex items-end justify-between">
+          <div>
+            <p class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Explore The Clearance Collection</p>
+            <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Stock Clearance</h2>
+          </div>
+          <a href="#clearance" class="font-label text-label-md text-on-surface underline underline-offset-4" data-design-text-token="label-md">View All ↗</a>
+        </div>
+
+        <div class="grid grid-cols-4 gap-gutter-xl items-stretch">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-35%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJo-Y7_f6r3e8Fbj30bVy3iYMgrtjZUCGZl8AF4wjeifB2L6gq3cmtIwUERETXPcMzoPORm3q8swg4IPYBZw_31vtUxKY4Q8CJv4wvpTMnXlDdSed6o9-ukJFSNnTBzkQ7dRWdnv-Cp8vywOP6yBwt8-Y6Exb_JaxtO3RDQHokVoCGNS5qIS4qisayMAdvlsDPrY7_yq3rpMi6hfuQlmopFjmeXmY7GfZWB0U3h1URsYv3c1ulK_VoVDf0" alt="Sage Enameled Dutch Oven 4L" class="h-full w-full object-cover" data-stitch-original-src="fe5ab4e9be43c765===../../images/prod_cookware_pot.jpg">
+                <button type="button" aria-label="Add Sage Dutch Oven to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Sage Enameled Dutch Oven 4L</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 6,499</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 9,999</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 3,500</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-28%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAVfa_HN2u_K9o7PRSG5u3ci6CEFYIPLg2dLa2J5-0nafhRT9hb_mj8Enn5EeN74rhDxs1ELLI8jHpy0JI4cvCDh4VRurTAjrqkqpqdQWVuM6y0QjCvQYneEAfVRz6XWGxBAjnzWcRPkYois1StujeDwRI6hM6TI7TriVeoMNB_yr5RvWZRQyVR9jUfd-IzBS3NC7l0vmIMEvOcjzfK6yCMFaOIZAPgNddEsqpAo_9mPUnwNHbISyqicw" alt="Pleated Linen Bedside Lamp" class="h-full w-full object-cover" data-stitch-original-src="b0d0116ca221028e===../../images/prod_table_lamp.jpg">
+                <button type="button" aria-label="Add Pleated Linen Bedside Lamp to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Pleated Linen Bedside Lamp</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 4,299</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 5,999</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 1,700</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-25%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrXDuK68eEgYr4siuhz5Y6qa-4B0O8QTjGN3Qexjh23KA79H77EvNdYTpdGgu__k4gVIm8NV7uzkja6nehqI0XqYE6DwfOJ8VyeaOhJ6Tg__sjjcLK4c9bfumSyuzAa6oNhCvlp9xeT4dHbeY0vAi0XGGNi4af7lOMowpBL66qAGdpN-HBXlfvcJ6x4oD_kFhTpT_9eCxda4hNoce38m0rUe1o11bW2xm_ZHeM297e6VGXnHN1qaEN_Q" alt="Gold Rim Vanity Tissue Holder" class="h-full w-full object-cover" data-stitch-original-src="0f9279e0a6d84cf9===../../images/prod_tissue_box.jpg">
+                <button type="button" aria-label="Add Gold Rim Vanity Tissue Holder to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Gold Rim Vanity Tissue Holder</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 1,899</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 2,530</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 631</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="flex flex-col justify-between gap-gutter-sm rounded-md bg-surface">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="relative aspect-square w-full rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+                <span class="absolute top-gutter-sm left-gutter-sm rounded-full bg-primary px-gutter-sm py-0.5 font-label text-label-sm text-on-primary tabular-nums" data-design-text-token="label-sm">-30%</span>
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQmTKyKi8XogdaN8wlISKKLgq1RUDitGxTVeh-CXFAKoAGug9WY2IbihwNWw5TjpHMRYX9cv0omwe_ZYwGjH6V9az7RjHzOHkHxJIyEx4wuGmwZ2HPsIqxOyyQeSusLmp7-_PJe2dXukqHCeHu4LPfau3bZDMLXp6449QXfhsAHRd9NMeRVJ-04McbQIMvyUKtYl_GelhzI0AJrRtoUj2SfCebIylTbMh7278FbHXwZNTAqbvffhCViA" alt="Matte Cream Espresso Pair" class="h-full w-full object-cover" data-stitch-original-src="0ce427f31fa20928===../../images/prod_ceramic_mug.jpg">
+                <button type="button" aria-label="Add Matte Cream Espresso Pair to bag" class="absolute bottom-gutter-sm right-gutter-sm inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface shadow-sm hover:bg-primary hover:text-on-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                </button>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3 class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Matte Cream Espresso Pair</h3>
+                <div class="flex items-baseline gap-gutter-sm">
+                  <span class="font-title text-title-md text-primary tabular-nums" data-design-text-token="title-md">Rs. 1,699</span>
+                  <span class="font-body text-body-sm text-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">Rs. 2,425</span>
+                </div>
+              </header>
+            </div>
+            <footer class="rounded-sm bg-sale-tint px-gutter-sm py-gutter-sm text-center flex flex-col gap-0.5">
+              <span class="font-label text-label-sm uppercase text-on-sale-tint" data-design-text-token="label-sm">Sale Price</span>
+              <p class="font-label text-label-md text-on-sale-tint tabular-nums" data-design-text-token="label-md">You save Rs. 726</p>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Discount already included in the displayed price</span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Editorial Collections (3-Column Desktop Grid) -->
+      <section class="bg-cream-surface py-section-md">
+        <div class="mx-auto max-w-7xl px-page-desktop flex flex-col gap-gutter-xl">
+          <div>
+            <p class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Make Room For Something Lovely</p>
+            <h2 class="font-headline text-headline-lg text-on-cream-surface" data-design-text-token="headline-lg">Find Your Home’s Next Favourite</h2>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-xl items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex flex-col rounded-lg border border-outline-variant bg-surface overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBL_C3C1sEFILJ8h6Ul7ssc5pMIuXwZvnfI6B_4iAO3WWm2XXMwFZEF6szTP8ajHGIm3aiIxSD90uQZZuGJKzI5v4lQw1L8vj9kfXUbOQUSzLMisgh9BP5kCGynFFyQBHptut-n08jXPg9WWEcizfJUAgTjoVuNnbfOoj_0ClhF2sQJpkqnvy5GmTOgLdOdO3_3U076sSmpaEx95TU5-x29K_Z3cVPczy9qRTHWFXw5PF8BSOpg3ndAcctVDxMN" alt="Stoneware dinnerware collection" class="h-56 w-full object-cover" data-stitch-original-src="8c9cdc120b05ccc8===../../images/collection_tableware.jpg">
+              <div class="p-gutter-xl flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Dinnerware &amp; Serveware</span>
+                <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Set a Beautiful Table</h3>
+                <a href="#exclusive" class="font-label text-label-md text-primary pt-gutter-xs" data-design-text-token="label-md">Explore collection ↗</a>
+              </div>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex flex-col rounded-lg border border-outline-variant bg-surface overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDoaYw1nAb3J6ba4IbFhVJWuMOpQZzjV0TRT9W-jM2UMaU5ONCDagLZ_oZcrkNH7IACHFae7Icygq8VvW845iMpJW4eb_tZa9beGKU2K6PdoeIMbIkAl1GYo10DTbSsynOIDzTVf0pida-IG6vG7Jy2PKLps_NjIAt-LfZWGjQfpHWBH3hG9s-ofOx_HEgYGGTBo3hdLpN_7o1YgLmt6PL0k5c3_ffcS2WlCYmQWF1GN5CQ4nGgjzSfQNgIIRMm" alt="Drinkware and coffee ritual collection" class="h-56 w-full object-cover" data-stitch-original-src="543e3e8ff94475ed===../../images/collection_drinkware.jpg">
+              <div class="p-gutter-xl flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Drinkware &amp; Tea Coffee</span>
+                <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Make Time for a Sip</h3>
+                <a href="#exclusive" class="font-label text-label-md text-primary pt-gutter-xs" data-design-text-token="label-md">Explore collection ↗</a>
+              </div>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex flex-col rounded-lg border border-outline-variant bg-surface overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMaEH_aPmqFBvlpYPGge-bq2p0JG7S32NVZJtw8Ty7qH1HwPq2wbjIYT8sEbDqUpMgZEP7ZFCNL957HMrHz6Aknibpz6qq5d70V1XyGE1KszJxTOUMHEH5I8pOWkWDaSLkrpJ_7aAzH0JPC7bdtXVWSWLDmI8WTeXgkjZCCiQhQYwSkzRffkm4EvLubhQyv8IdEUdKo71sE5PqyDm8_3DpAJr2QCu12qUCZpw_cZ0ktZvvc7zHE6BpgZL4" alt="Curated living accents collection" class="h-56 w-full object-cover" data-stitch-original-src="13c8130134d577d6===../../images/faq_living_accent.jpg">
+              <div class="p-gutter-xl flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Home Décor</span>
+                <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Details That Feel Like Home</h3>
+                <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-md text-primary pt-gutter-xs" data-design-text-token="label-md">Our Craft Story ↗</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shop By Brand (6-Column Grid) -->
+      <section class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col gap-gutter-lg border-b border-outline-variant">
+        <div>
+          <p class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Your Favourite Names, All In One Place</p>
+          <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Shop By Brand</h2>
+        </div>
+
+        <div class="grid grid-cols-6 gap-gutter-md">
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Artisan Kiln</a>
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Nordic Glass</a>
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Hearth &amp; Clay</a>
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Loom &amp; Linen</a>
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Brassworks</a>
+          <a href="#exclusive" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Timbercraft</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Pure Pantry</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">TerraTable</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Solstice Light</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Stone &amp; Oak</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Everyday Home</a>
+          <a href="#clearance" class="rounded-sm border border-outline-variant bg-surface px-gutter-md py-gutter-md text-center font-label text-label-md text-on-surface hover:border-primary" data-design-text-token="label-md">Studio Ceramic</a>
+        </div>
+      </section>
+
+      <!-- From Our Customers -->
+      <section class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col items-center text-center gap-gutter-md">
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Real reviews from our shopping community</p>
+        <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">From Our Customers</h2>
+        <div class="flex flex-col items-center gap-gutter-xs pt-gutter-xs">
+          <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Our customers love us</h3>
+          <p class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">4.9 star · Based on 184 reviews</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md w-full pt-gutter-sm text-left">
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Ayesha K.</span>
+              <div class="flex items-center text-warning" aria-label="5 stars">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">The stoneware mugs and brass tissue box arrived double-boxed in three days. Glaze finish feels genuinely heirloom quality.</p>
+          </article>
+
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aliyan M.</span>
+              <div class="flex items-center text-warning" aria-label="5 stars">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Used the sage Dutch oven all week—even heat distribution and zero sticking. Packaging kept everything spotless.</p>
+          </article>
+
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Zoya R.</span>
+              <div class="flex items-center text-warning" aria-label="5 stars">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Love the pleated linen lamp! Warm light in the evening and super responsive WhatsApp team when I asked about bulb size.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Dark Trust / Value Prop Band (3 Columns) -->
+      <section class="bg-inverse-surface text-on-inverse-surface py-section-md">
+        <div class="mx-auto max-w-7xl px-page-desktop grid grid-cols-3 gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm border-r border-secondary-container pr-gutter-xl">
+            <span class="font-mono text-mono-sm text-outline tabular-nums" data-design-text-token="mono-sm">01</span>
+            <h3 class="font-title text-title-lg text-on-inverse-surface" data-design-text-token="title-lg">Delivered across the country</h3>
+            <p class="font-body text-body-md text-outline" data-design-text-token="body-md">Expected within 3–5 business days with double-wall breakage protection.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-sm border-r border-secondary-container pr-gutter-xl">
+            <span class="font-mono text-mono-sm text-outline tabular-nums" data-design-text-token="mono-sm">02</span>
+            <h3 class="font-title text-title-lg text-on-inverse-surface" data-design-text-token="title-lg">Pay your way</h3>
+            <p class="font-body text-body-md text-outline" data-design-text-token="body-md">Cash on Delivery and card checkout available on all eligible orders.</p>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-outline tabular-nums" data-design-text-token="mono-sm">03</span>
+            <h3 class="font-title text-title-lg text-on-inverse-surface" data-design-text-token="title-lg">Support when you need it</h3>
+            <p class="font-body text-body-md text-outline" data-design-text-token="body-md">Direct WhatsApp and email care for order tracking, exchanges, and guidance.</p>
+            <a href="../contact-desktop/ContactDesktop.html" class="font-label text-label-md text-on-inverse-surface underline underline-offset-4" data-design-text-token="label-md">Contact Support ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ 2-Column Split -->
+      <section class="mx-auto w-full max-w-7xl px-page-desktop py-section-md flex flex-col gap-gutter-xl">
+        <div>
+          <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Frequently Asked Questions</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Find quick answers to common questions.</p>
+        </div>
+
+        <div class="grid grid-cols-12 gap-gutter-xl items-start">
+          <div class="col-span-5">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMaEH_aPmqFBvlpYPGge-bq2p0JG7S32NVZJtw8Ty7qH1HwPq2wbjIYT8sEbDqUpMgZEP7ZFCNL957HMrHz6Aknibpz6qq5d70V1XyGE1KszJxTOUMHEH5I8pOWkWDaSLkrpJ_7aAzH0JPC7bdtXVWSWLDmI8WTeXgkjZCCiQhQYwSkzRffkm4EvLubhQyv8IdEUdKo71sE5PqyDm8_3DpAJr2QCu12qUCZpw_cZ0ktZvvc7zHE6BpgZL4" alt="Curated Homeware &amp; Living accents" class="h-72 w-full rounded-lg object-cover border border-outline-variant" data-stitch-original-src="13c8130134d577d6===../../images/faq_living_accent.jpg">
+          </div>
+          <div class="col-span-7 flex flex-col gap-gutter-sm" data-component-id="accordion-group" data-component-type="accordion" data-component-variant="group">
+            <details name="desktop-faq" class="group rounded-DEFAULT border border-outline-variant bg-surface" open>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md font-title text-title-md text-on-surface">
+                <span data-design-text-token="title-md">Do you offer Cash on Delivery?</span>
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-transform duration-state-change group-open:rotate-45" aria-hidden="true">add</span>
+              </summary>
+              <div class="border-t border-outline-variant px-gutter-lg py-gutter-md">
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Yes, Cash on Delivery is available on all eligible orders nationwide.</p>
+              </div>
+            </details>
+            <details name="desktop-faq" class="group rounded-DEFAULT border border-outline-variant bg-surface">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md font-title text-title-md text-on-surface">
+                <span data-design-text-token="title-md">How long does delivery take?</span>
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-transform duration-state-change group-open:rotate-45" aria-hidden="true">add</span>
+              </summary>
+              <div class="border-t border-outline-variant px-gutter-lg py-gutter-md">
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Orders dispatch within 24 hours and arrive within 3 to 5 business days.</p>
+              </div>
+            </details>
+            <details name="desktop-faq" class="group rounded-DEFAULT border border-outline-variant bg-surface">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md font-title text-title-md text-on-surface">
+                <span data-design-text-token="title-md">What if I receive a damaged item?</span>
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-transform duration-state-change group-open:rotate-45" aria-hidden="true">add</span>
+              </summary>
+              <div class="border-t border-outline-variant px-gutter-lg py-gutter-md">
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Share a photo via our Contact page or WhatsApp within 48 hours for a free replacement.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Newsletter Band -->
+      <section class="bg-cream-surface py-section-md">
+        <div class="mx-auto max-w-7xl px-page-desktop flex items-center justify-between gap-gutter-xl">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-cream-surface" data-design-text-token="headline-md">Stay in the know</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Subscribe for new arrivals, exclusive offers, and seasonal home edits.</p>
+          </div>
+          <form class="flex w-full max-w-md items-center gap-gutter-sm rounded-DEFAULT bg-surface p-1.5 border border-outline-variant">
+            <input type="email" placeholder="Enter your email address" aria-label="Email address" class="w-full border-0 bg-transparent px-gutter-md font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+            <button type="submit" class="shrink-0 rounded-DEFAULT bg-primary px-gutter-xl py-gutter-sm font-label text-label-md text-on-primary hover:bg-primary-container" data-design-text-token="label-md">Subscribe</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Shared Desktop Dark Footer -->
+    <footer class="bg-inverse-surface text-on-inverse-surface py-section-md">
+      <div class="mx-auto max-w-7xl px-page-desktop flex flex-col gap-gutter-xl">
+        <div class="grid grid-cols-3 gap-gutter-xl border-b border-secondary-container pb-section-sm">
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-on-inverse-surface" data-design-text-token="title-md">Our Policies</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-outline">
+              <li><a href="#" class="hover:text-on-inverse-surface">Returns &amp; Breakage Policy</a></li>
+              <li><a href="#" class="hover:text-on-inverse-surface">Shipping Policy</a></li>
+              <li><a href="#" class="hover:text-on-inverse-surface">Privacy Policy</a></li>
+            </ul>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-on-inverse-surface" data-design-text-token="title-md">Customer Care</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-outline">
+              <li><a href="HomeDesktop.html" class="hover:text-on-inverse-surface">Home</a></li>
+              <li><a href="../about-desktop/AboutDesktop.html" class="hover:text-on-inverse-surface">About Us</a></li>
+              <li><a href="../contact-desktop/ContactDesktop.html" class="hover:text-on-inverse-surface">Contact Us</a></li>
+            </ul>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-on-inverse-surface" data-design-text-token="title-md">Get in Touch</h3>
+            <p class="font-body text-body-sm text-outline" data-design-text-token="body-sm">Questions on an order or product care? Our team is here daily from 10 AM – 8 PM.</p>
+            <p class="font-mono text-mono-sm text-on-inverse-surface break-all" data-design-text-token="mono-sm">care@homewareliving.com</p>
+            <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+              <a href="#" aria-label="Instagram" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface text-on-surface hover:bg-primary hover:text-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+              </a>
+              <a href="#" aria-label="WhatsApp" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface text-on-surface hover:bg-primary hover:text-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              </a>
+              <a href="#" aria-label="Email" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface text-on-surface hover:bg-primary hover:text-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">mail</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <p class="font-body text-body-sm text-outline" data-design-text-token="body-sm">© Homeware &amp; Living 2026</p>
+          <a href="#" aria-label="Back to top" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-on-primary hover:bg-primary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_upward</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

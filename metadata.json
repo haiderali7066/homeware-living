@@ -1,0 +1,6 @@
+{
+  "name": "Homeware & Living",
+  "description": "Style your home your way with handcrafted stoneware, borosilicate glassware, enameled cookware, pantry storage, and warm home accents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

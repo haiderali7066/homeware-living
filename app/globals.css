@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: #93000B;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #B91C1C;
+  --color-on-primary-container: #FFFFFF;
+  --color-secondary: #141414;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #2B2624;
+  --color-on-secondary-container: #F7F3EE;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #181514;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #FAF8F5;
+  --color-surface-container: #F5F1EC;
+  --color-surface-container-high: #EAE4DC;
+  --color-on-surface-variant: #5C534E;
+  --color-cream-surface: #F7F3EE;
+  --color-on-cream-surface: #181514;
+  --color-sale-tint: #FDECEC;
+  --color-on-sale-tint: #93000B;
+  --color-outline: #8C827B;
+  --color-outline-variant: #E6E0D8;
+  --color-inverse-surface: #141414;
+  --color-on-inverse-surface: #FAF8F5;
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+
+  --font-display: var(--font-alatsi), sans-serif;
+  --font-headline: var(--font-alatsi), sans-serif;
+  --font-title: var(--font-instrument-sans), sans-serif;
+  --font-body: var(--font-instrument-sans), sans-serif;
+  --font-label: var(--font-instrument-sans), sans-serif;
+  --font-mono: var(--font-spline-mono), monospace;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section-sm: 32px;
+  --spacing-section-md: 48px;
+  --spacing-section-lg: 64px;
+  --spacing-page-mobile: 16px;
+  --spacing-page-desktop: 24px;
+
+  --radius-sm: 6px;
+  --radius-DEFAULT: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
