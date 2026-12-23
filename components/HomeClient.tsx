@@ -41,6 +41,14 @@ export function HomeClient({
     () => products.filter((p) => p.isClearance).slice(0, 4),
     [products]
   );
+  const newArrivalProducts = useMemo(
+    () =>
+      [...products]
+        .filter((p) => p.isNewArrival)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        .slice(0, 8),
+    [products]
+  );
 
   useEffect(() => {
     if (paused || showcaseItems.length === 0) return;
@@ -270,6 +278,35 @@ export function HomeClient({
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 items-stretch">
           {clearanceProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+
+      {/* New Arrivals */}
+      <section
+        id="new-arrivals"
+        className="mx-auto w-full max-w-7xl px-4 md:px-6 py-8 md:py-12 flex flex-col gap-5 md:gap-6 border-b border-outline-variant"
+      >
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="font-label text-[11px] font-semibold uppercase tracking-[0.4px] text-on-surface-variant">
+              Fresh Studio Additions
+            </p>
+            <h2 className="font-headline text-[24px] md:text-[32px] leading-[30px] md:leading-[38px] text-on-surface">
+              New Arrivals
+            </h2>
+          </div>
+          <Link
+            href="/shop?collection=new"
+            className="font-label text-[12px] font-semibold text-on-surface underline underline-offset-4 hover:text-primary whitespace-nowrap shrink-0"
+          >
+            View All ↗
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 items-stretch">
+          {newArrivalProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

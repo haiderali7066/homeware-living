@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { LuCircleCheck as CheckCircle2 } from 'react-icons/lu';
 import { CartDrawer } from './CartDrawer';
+import { MobileBottomNav } from './MobileBottomNav';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import { useStore } from './StoreProvider';
@@ -29,17 +30,18 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-screen flex flex-col bg-surface pb-14 md:pb-0">
       <SiteHeader />
       <main className="flex-1 flex flex-col">{children}</main>
       <SiteFooter />
       <CartDrawer />
       <WhatsAppFloat />
+      <MobileBottomNav />
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-22 right-5 z-50 flex items-center gap-2 rounded-[10px] bg-inverse-surface px-4 py-3 text-on-inverse-surface shadow-lg"
+          className="fixed bottom-18 md:bottom-22 right-4 md:right-5 z-50 flex items-center gap-2 rounded-[10px] bg-inverse-surface px-4 py-3 text-on-inverse-surface shadow-lg"
         >
           <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
           <span className="font-body text-[13px]">{toastMessage}</span>
