@@ -72,10 +72,10 @@ export function SiteHeader() {
               <Image
                 src={BRAND_LOGO_DARK_PATH}
                 alt={settings.storeName}
-                width={120}
-                height={80}
+                width={140}
+                height={93}
                 priority
-                className="h-10 md:h-11 w-auto object-contain mix-blend-screen"
+                className="h-14 md:h-11 w-auto object-contain mix-blend-screen"
               />
             </Link>
 

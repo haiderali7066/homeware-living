@@ -247,10 +247,10 @@ export function SiteFooter() {
                 <Image
                   src={BRAND_LOGO_DARK_PATH}
                   alt={settings.storeName}
-                  width={116}
-                  height={77}
+                  width={140}
+                  height={93}
                   loading="lazy"
-                  className="h-10 w-auto object-contain mix-blend-screen"
+                  className="h-14 md:h-10 w-auto object-contain mix-blend-screen"
                 />
               </Link>
               <p className="font-body text-[12px] text-outline">
