@@ -14,7 +14,7 @@ import {
   LuUser as User,
   LuX as X,
 } from 'react-icons/lu';
-import { BRAND_LOGO_PATH } from '@/lib/seed-data';
+import { BRAND_LOGO_DARK_PATH, BRAND_LOGO_PATH } from '@/lib/seed-data';
 import { CategoryIcon } from './CategoryIcon';
 import { useStore } from './StoreProvider';
 
@@ -53,7 +53,7 @@ export function SiteHeader() {
 
       {/* Sticky Header */}
       <header className="sticky top-0 z-30 bg-inverse-surface text-on-inverse-surface border-b border-secondary-container">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 md:gap-4 px-4 md:px-6 py-2">
+        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 md:gap-4 px-4 md:px-6 py-2">
           <div className="flex items-center gap-3 md:gap-4">
             <button
               type="button"
@@ -67,15 +67,15 @@ export function SiteHeader() {
             <Link
               href="/"
               aria-label={settings.storeName}
-              className="inline-flex items-center rounded-[8px] bg-[#FAF8F4] px-2 py-1 border border-outline-variant/40 shrink-0"
+              className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 inline-flex items-center px-1 py-0.5 shrink-0"
             >
               <Image
-                src={BRAND_LOGO_PATH}
+                src={BRAND_LOGO_DARK_PATH}
                 alt={settings.storeName}
-                width={100}
-                height={62}
+                width={120}
+                height={74}
                 priority
-                className="h-9 md:h-10 w-auto object-contain"
+                className="h-10 md:h-11 w-auto object-contain mix-blend-screen"
               />
             </Link>
 
@@ -126,7 +126,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-3 md:gap-4 shrink-0">
             <Link
               href="/account"
-              className="flex flex-col items-center font-label text-[11px] font-semibold text-on-inverse-surface hover:text-outline transition-colors"
+              className="inline-flex h-9 w-9 md:h-auto md:w-auto flex-col items-center justify-center rounded-full md:rounded-none font-label text-[11px] font-semibold text-on-inverse-surface hover:bg-secondary-container md:hover:bg-transparent hover:text-outline transition-colors"
               aria-label="Account and Order Tracker"
             >
               <User className="h-5 w-5" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Open shopping cart"
-              className="relative flex cursor-pointer flex-col items-center font-label text-[11px] font-semibold text-on-inverse-surface hover:text-outline transition-colors"
+              className="relative hidden md:flex cursor-pointer flex-col items-center font-label text-[11px] font-semibold text-on-inverse-surface hover:text-outline transition-colors"
             >
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
               <span className="hidden md:inline mt-0.5">Cart</span>

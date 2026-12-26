@@ -98,7 +98,7 @@ export default function AccountPage() {
             </h2>
           </div>
           <p className="font-body text-[13px] text-on-surface-variant">
-            Enter your order number (for example, <code className="font-mono">HL-10482</code>) to check dispatch and payment status.
+            Enter your order number (for example, <code className="font-mono">10482</code>) to check dispatch and payment status.
           </p>
 
           <form onSubmit={handleLookup} className="flex flex-col gap-3">
@@ -111,7 +111,7 @@ export default function AccountPage() {
                 required
                 value={orderNumInput}
                 onChange={(e) => setOrderNumInput(e.target.value)}
-                placeholder="HL-10482"
+                placeholder="10482"
                 className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px] focus:border-primary focus:outline-none"
               />
             </label>

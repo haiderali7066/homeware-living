@@ -22,7 +22,13 @@ import {
   LuUsers as Users,
   LuX as X,
 } from 'react-icons/lu';
-import { BRANDS, BRAND_LOGO_PATH, PRODUCT_IMAGES, formatRs } from '@/lib/seed-data';
+import {
+  BRANDS,
+  BRAND_LOGO_DARK_PATH,
+  BRAND_LOGO_PATH,
+  PRODUCT_IMAGES,
+  formatRs,
+} from '@/lib/seed-data';
 import type {
   Category,
   CustomerSummary,
@@ -662,14 +668,14 @@ export function AdminPanelClient() {
               <Link
                 href="/"
                 aria-label="Homeware & Living"
-                className="inline-flex items-center rounded-[8px] bg-[#FAF8F4] px-2 py-1"
+                className="inline-flex items-center px-1 py-0.5"
               >
                 <Image
-                  src={BRAND_LOGO_PATH}
+                  src={BRAND_LOGO_DARK_PATH}
                   alt="Homeware & Living"
-                  width={96}
-                  height={60}
-                  className="h-9 w-auto object-contain"
+                  width={116}
+                  height={72}
+                  className="h-10 w-auto object-contain mix-blend-screen"
                 />
               </Link>
               <button

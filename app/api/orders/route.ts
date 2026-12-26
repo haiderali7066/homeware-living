@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     const total = subtotal + deliveryFee;
 
     const orderNumSuffix = crypto.randomInt(10500, 99999);
-    const orderNumber = `HL-${orderNumSuffix}`;
+    const orderNumber = `${orderNumSuffix}`;
     const id = `ord-${orderNumSuffix}-${crypto.randomBytes(2).toString('hex')}`;
 
     let safepayTracker: string | undefined;

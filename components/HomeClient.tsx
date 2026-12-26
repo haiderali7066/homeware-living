@@ -16,7 +16,6 @@ import {
 import { motion } from 'motion/react';
 import { BRANDS, PRODUCT_IMAGES } from '@/lib/seed-data';
 import type { Category, Product, StoreSettings } from '@/lib/types';
-import { CategoryIcon } from './CategoryIcon';
 import { NewsletterBand } from './NewsletterBand';
 import { ProductCard } from './ProductCard';
 
@@ -208,10 +207,17 @@ export function HomeClient({
             <Link
               key={cat.id}
               href={`/shop?category=${encodeURIComponent(cat.slug)}`}
-              className="flex min-w-28 md:min-w-0 flex-col items-center gap-2 rounded-md border border-outline-variant bg-surface p-3 md:p-4 text-center hover:border-primary transition-colors"
+              className="group flex w-32 shrink-0 md:w-auto flex-col items-center gap-2.5 rounded-md border border-outline-variant bg-surface p-2.5 md:p-3 text-center hover:border-primary transition-colors"
             >
-              <div className="h-12 w-12 md:h-14 md:w-14 rounded-full bg-cream-surface flex items-center justify-center text-on-surface">
-                <CategoryIcon name={cat.iconName} className="h-6 w-6" />
+              <div className="relative aspect-square w-full overflow-hidden rounded-sm bg-cream-surface">
+                <Image
+                  src={cat.imageUrl || PRODUCT_IMAGES.ceramicMug}
+                  alt={cat.name}
+                  fill
+                  sizes="(max-width: 768px) 128px, 16vw"
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <span className="font-label text-[12px] font-semibold leading-[16px] text-on-surface">
                 {cat.name}

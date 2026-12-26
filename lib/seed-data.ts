@@ -3,6 +3,9 @@ import type { Category, Inquiry, Order, Product, StoreSettings } from './types';
 export const BRAND_LOGO_PATH =
   '/assets/aistudio/WhatsApp_Image_2026-12-16_at_10.04.23_PM_ad4629a9.jpeg';
 
+export const BRAND_LOGO_DARK_PATH =
+  '/assets/aistudio/WhatsApp_Image_2026-12-23_at_7.29.30_PM_620e651d.jpeg';
+
 export const PRODUCT_IMAGES = {
   ceramicMug: '/images/products/prod_ceramic_mug.jpg',
   tissueBox: '/images/products/prod_tissue_box.jpg',
@@ -657,7 +660,7 @@ export const SEED_PRODUCTS: Product[] = [
 export const SEED_ORDERS: Order[] = [
   {
     id: 'ord-10482',
-    orderNumber: 'HL-10482',
+    orderNumber: '10482',
     customerName: 'Ayesha Khan',
     customerEmail: 'ayesha@example.com',
     customerPhone: '+92 300 4512890',
@@ -693,7 +696,7 @@ export const SEED_ORDERS: Order[] = [
   },
   {
     id: 'ord-10483',
-    orderNumber: 'HL-10483',
+    orderNumber: '10483',
     customerName: 'Aliyan Malik',
     customerEmail: 'aliyan.m@example.com',
     customerPhone: '+92 321 8841203',
@@ -721,7 +724,7 @@ export const SEED_ORDERS: Order[] = [
   },
   {
     id: 'ord-10484',
-    orderNumber: 'HL-10484',
+    orderNumber: '10484',
     customerName: 'Zoya Raza',
     customerEmail: 'zoya.r@example.com',
     customerPhone: '+92 333 9920145',
@@ -753,7 +756,7 @@ export const SEED_INQUIRIES: Inquiry[] = [
     id: 'inq-1',
     fullName: 'Zoya Raza',
     email: 'zoya.r@example.com',
-    orderNumber: 'HL-10484',
+    orderNumber: '10484',
     message: 'Could you confirm what bulb wattage fits best in the Pleated Linen Bedside Lamp?',
     status: 'Replied',
     createdAt: '2026-12-15T17:10:00.000Z',

@@ -9,7 +9,7 @@ import {
   LuMail as Mail,
 } from 'react-icons/lu';
 import { FaWhatsapp as MessageCircle } from 'react-icons/fa';
-import { BRAND_LOGO_PATH } from '@/lib/seed-data';
+import { BRAND_LOGO_DARK_PATH } from '@/lib/seed-data';
 import { useStore } from './StoreProvider';
 
 export function SiteFooter() {
@@ -237,22 +237,35 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              aria-label={settings.storeName}
-              className="inline-flex items-center rounded-[8px] bg-[#FAF8F4] px-2 py-1 shrink-0"
-            >
-              <Image
-                src={BRAND_LOGO_PATH}
-                alt={settings.storeName}
-                width={96}
-                height={60}
-                className="h-9 w-auto object-contain"
-              />
-            </Link>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                aria-label={settings.storeName}
+                className="inline-flex items-center shrink-0"
+              >
+                <Image
+                  src={BRAND_LOGO_DARK_PATH}
+                  alt={settings.storeName}
+                  width={116}
+                  height={72}
+                  className="h-10 w-auto object-contain mix-blend-screen"
+                />
+              </Link>
+              <p className="font-body text-[12px] text-outline">
+                © {settings.storeName} 2026
+              </p>
+            </div>
             <p className="font-body text-[12px] text-outline">
-              © {settings.storeName} 2026
+              Developed by Devntom Solutions ·{' '}
+              <a
+                href="https://devntomsolutions.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-on-inverse-surface transition-colors"
+              >
+                devntomsolutions.com
+              </a>
             </p>
           </div>
           <button
