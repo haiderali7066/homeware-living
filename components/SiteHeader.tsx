@@ -53,13 +53,13 @@ export function SiteHeader() {
 
       {/* Sticky Header */}
       <header className="sticky top-0 z-30 bg-inverse-surface text-on-inverse-surface border-b border-secondary-container">
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 md:gap-4 px-4 md:px-6 py-2">
-          <div className="flex items-center gap-3 md:gap-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 md:flex md:flex-wrap md:items-center md:justify-between md:gap-4 md:px-6">
+          <div className="contents md:flex md:items-center md:gap-4">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open category menu"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-on-inverse-surface hover:bg-secondary-container transition-colors"
+              className="justify-self-start md:justify-self-auto inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-on-inverse-surface hover:bg-secondary-container transition-colors"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -67,13 +67,13 @@ export function SiteHeader() {
             <Link
               href="/"
               aria-label={settings.storeName}
-              className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 inline-flex items-center px-1 py-0.5 shrink-0"
+              className="justify-self-center md:justify-self-auto inline-flex items-center justify-center px-1 py-0.5 shrink-0"
             >
               <Image
                 src={BRAND_LOGO_DARK_PATH}
                 alt={settings.storeName}
                 width={120}
-                height={74}
+                height={80}
                 priority
                 className="h-10 md:h-11 w-auto object-contain mix-blend-screen"
               />
@@ -123,7 +123,7 @@ export function SiteHeader() {
             </button>
           </form>
 
-          <div className="flex items-center gap-3 md:gap-4 shrink-0">
+          <div className="flex items-center gap-3 justify-self-end md:justify-self-auto md:gap-4 shrink-0">
             <Link
               href="/account"
               className="inline-flex h-9 w-9 md:h-auto md:w-auto flex-col items-center justify-center rounded-full md:rounded-none font-label text-[11px] font-semibold text-on-inverse-surface hover:bg-secondary-container md:hover:bg-transparent hover:text-outline transition-colors"
