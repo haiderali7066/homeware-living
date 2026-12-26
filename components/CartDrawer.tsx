@@ -108,6 +108,7 @@ export function CartDrawer() {
                       alt={item.name}
                       fill
                       sizes="80px"
+                      loading="lazy"
                       className="object-cover"
                       referrerPolicy="no-referrer"
                     />

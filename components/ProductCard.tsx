@@ -46,6 +46,7 @@ export function ProductCard({
               alt={primaryAlt}
               fill
               sizes="(max-width: 768px) 50vw, 25vw"
+              loading="lazy"
               className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               referrerPolicy="no-referrer"
             />

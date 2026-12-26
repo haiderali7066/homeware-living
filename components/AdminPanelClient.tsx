@@ -674,7 +674,8 @@ export function AdminPanelClient() {
                   src={BRAND_LOGO_DARK_PATH}
                   alt="Homeware & Living"
                   width={116}
-                  height={72}
+                  height={77}
+                  loading="lazy"
                   className="h-10 w-auto object-contain mix-blend-screen"
                 />
               </Link>
@@ -884,6 +885,7 @@ export function AdminPanelClient() {
                                 alt={p.name}
                                 fill
                                 sizes="44px"
+                                loading="lazy"
                                 className="object-cover"
                                 referrerPolicy="no-referrer"
                               />
@@ -1710,6 +1712,7 @@ export function AdminPanelClient() {
                         alt="Product preview"
                         fill
                         sizes="64px"
+                        loading="lazy"
                         className="object-cover"
                         referrerPolicy="no-referrer"
                       />

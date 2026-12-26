@@ -200,6 +200,7 @@ export function SiteHeader() {
                   alt={settings.storeName}
                   width={90}
                   height={56}
+                  loading="lazy"
                   className="h-9 w-auto object-contain"
                 />
               </Link>

@@ -33,20 +33,21 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await getProductByIdOrSlug(slug);
+  const [product, allProducts] = await Promise.all([
+    getProductByIdOrSlug(slug),
+    listProducts(),
+  ]);
   if (!product) {
     notFound();
   }
 
-  const allProducts = await listProducts();
   const related = allProducts
     .filter((p) => p.id !== product.id)
-    .sort((a, b) =>
-      a.categorySlug === product.categorySlug &&
-      b.categorySlug !== product.categorySlug
-        ? -1
-        : 1
-    )
+    .sort((a, b) => {
+      const aMatch = a.categorySlug === product.categorySlug ? 1 : 0;
+      const bMatch = b.categorySlug === product.categorySlug ? 1 : 0;
+      return bMatch - aMatch;
+    })
     .slice(0, 4);
 
   const appUrl = getSiteUrl();

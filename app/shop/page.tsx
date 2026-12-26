@@ -26,8 +26,11 @@ export default async function ShopPage({
     listCategories(),
   ]);
 
+  const filterKey = `${params.q || ''}|${params.category || 'all'}|${params.brand || 'all'}|${params.collection || 'all'}`;
+
   return (
     <ShopClient
+      key={filterKey}
       initialProducts={products}
       categories={categories}
       initialQuery={params.q || ''}

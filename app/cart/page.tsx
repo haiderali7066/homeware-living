@@ -80,6 +80,7 @@ export default function CartPage() {
                         alt={item.name}
                         fill
                         sizes="96px"
+                        loading="lazy"
                         className="object-cover"
                         referrerPolicy="no-referrer"
                       />

@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff } from '@/lib/auth';
 import { getStoreSettings, updateStoreSettings } from '@/lib/data-store';
@@ -50,6 +51,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     const settings = await updateStoreSettings(data);
+    revalidatePath('/', 'layout');
+    revalidatePath('/contact');
     return NextResponse.json({ settings });
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });

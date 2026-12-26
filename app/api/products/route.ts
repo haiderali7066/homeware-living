@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff } from '@/lib/auth';
 import { createProduct, listProducts } from '@/lib/data-store';
@@ -61,6 +62,9 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
     });
 
+    revalidatePath('/');
+    revalidatePath('/shop');
+    revalidatePath('/sitemap.xml');
     return NextResponse.json({ product }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });

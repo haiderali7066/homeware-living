@@ -13,7 +13,6 @@ import {
   LuStar as Star,
   LuTruck as Truck,
 } from 'react-icons/lu';
-import { motion } from 'motion/react';
 import { BRANDS, PRODUCT_IMAGES } from '@/lib/seed-data';
 import type { Category, Product, StoreSettings } from '@/lib/types';
 import { NewsletterBand } from './NewsletterBand';
@@ -115,11 +114,9 @@ export function HomeClient({
                 idx % 2 === 0 ? 'md:-rotate-1' : 'md:rotate-1';
               const hiddenMobile = idx >= 3 ? 'hidden md:block' : '';
               return (
-                <motion.div
+                <div
                   key={`${item.id}-${idx}`}
-                  layout={!paused}
-                  transition={{ duration: 0.25 }}
-                  className={`${hiddenMobile} ${tiltClass}`}
+                  className={`${hiddenMobile} ${tiltClass} transition-transform duration-300 ease-out`}
                 >
                   <Link
                     href={`/product/${item.slug}`}
@@ -137,11 +134,12 @@ export function HomeClient({
                         sizes="(max-width: 768px) 33vw, 16vw"
                         className="object-cover"
                         priority={idx < 3}
+                        loading={idx < 3 ? undefined : 'lazy'}
                         referrerPolicy="no-referrer"
                       />
                     </div>
                   </Link>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -215,6 +213,7 @@ export function HomeClient({
                   alt={cat.name}
                   fill
                   sizes="(max-width: 768px) 128px, 16vw"
+                  loading="lazy"
                   className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                   referrerPolicy="no-referrer"
                 />
@@ -338,6 +337,7 @@ export function HomeClient({
                   alt="Stoneware dinnerware collection"
                   fill
                   sizes="(max-width: 768px) 80vw, 33vw"
+                  loading="lazy"
                   className="object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -365,6 +365,7 @@ export function HomeClient({
                   alt="Drinkware and coffee ritual collection"
                   fill
                   sizes="(max-width: 768px) 80vw, 33vw"
+                  loading="lazy"
                   className="object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -392,6 +393,7 @@ export function HomeClient({
                   alt="Curated living accents collection"
                   fill
                   sizes="(max-width: 768px) 80vw, 33vw"
+                  loading="lazy"
                   className="object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -609,6 +611,7 @@ export function HomeClient({
                 alt="Curated Homeware and Living accents"
                 fill
                 sizes="(max-width: 768px) 100vw, 40vw"
+                loading="lazy"
                 className="object-cover"
                 referrerPolicy="no-referrer"
               />

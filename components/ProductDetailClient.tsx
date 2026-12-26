@@ -102,6 +102,7 @@ export function ProductDetailClient({
                     alt={img.alt}
                     fill
                     sizes="120px"
+                    loading="lazy"
                     className="object-cover"
                     referrerPolicy="no-referrer"
                   />

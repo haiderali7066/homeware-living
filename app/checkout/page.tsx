@@ -401,6 +401,7 @@ export default function CheckoutPage() {
                       alt={item.name}
                       fill
                       sizes="56px"
+                      loading="lazy"
                       className="object-cover"
                       referrerPolicy="no-referrer"
                     />

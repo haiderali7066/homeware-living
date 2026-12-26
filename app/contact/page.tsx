@@ -5,7 +5,7 @@ import { ContactFormClient } from '@/components/ContactFormClient';
 import { NewsletterBand } from '@/components/NewsletterBand';
 import { getStoreSettings } from '@/lib/data-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Contact Us',

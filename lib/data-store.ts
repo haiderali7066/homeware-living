@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { connectMongo } from './db';
 import {
   CategoryModel,
@@ -105,21 +106,22 @@ function cleanDoc<T>(doc: any): T {
   return obj as T;
 }
 
+const getAllProductsCached = cache(async (): Promise<Product[]> => {
+  const useMongo = await ensureMongoSeeded();
+  if (useMongo) {
+    const docs = await ProductModel.find({}).sort({ createdAt: 1 }).lean();
+    return docs.map((d) => cleanDoc<Product>(d));
+  }
+  return [...getMemoryStore().products];
+});
+
 export async function listProducts(filters?: {
   q?: string;
   category?: string;
   brand?: string;
   collection?: string;
 }): Promise<Product[]> {
-  const useMongo = await ensureMongoSeeded();
-  let items: Product[];
-
-  if (useMongo) {
-    const docs = await ProductModel.find({}).sort({ createdAt: 1 }).lean();
-    items = docs.map((d) => cleanDoc<Product>(d));
-  } else {
-    items = [...getMemoryStore().products];
-  }
+  let items = [...(await getAllProductsCached())];
 
   if (filters?.q) {
     const q = filters.q.trim().toLowerCase();
@@ -153,19 +155,21 @@ export async function listProducts(filters?: {
   return items;
 }
 
-export async function getProductByIdOrSlug(idOrSlug: string): Promise<Product | null> {
-  const key = String(idOrSlug).trim();
-  const useMongo = await ensureMongoSeeded();
-  if (useMongo) {
-    const doc = await ProductModel.findOne({
-      $or: [{ id: key }, { slug: key }],
-    }).lean();
-    return doc ? cleanDoc<Product>(doc) : null;
+export const getProductByIdOrSlug = cache(
+  async (idOrSlug: string): Promise<Product | null> => {
+    const key = String(idOrSlug).trim();
+    const useMongo = await ensureMongoSeeded();
+    if (useMongo) {
+      const doc = await ProductModel.findOne({
+        $or: [{ id: key }, { slug: key }],
+      }).lean();
+      return doc ? cleanDoc<Product>(doc) : null;
+    }
+    return (
+      getMemoryStore().products.find((p) => p.id === key || p.slug === key) ?? null
+    );
   }
-  return (
-    getMemoryStore().products.find((p) => p.id === key || p.slug === key) ?? null
-  );
-}
+);
 
 export async function createProduct(product: Product): Promise<Product> {
   const useMongo = await ensureMongoSeeded();
@@ -211,14 +215,14 @@ export async function deleteProduct(id: string): Promise<boolean> {
   return mem.products.length < before;
 }
 
-export async function listCategories(): Promise<Category[]> {
+export const listCategories = cache(async (): Promise<Category[]> => {
   const useMongo = await ensureMongoSeeded();
   if (useMongo) {
     const docs = await CategoryModel.find({}).sort({ order: 1, name: 1 }).lean();
     return docs.map((d) => cleanDoc<Category>(d));
   }
   return [...getMemoryStore().categories].sort((a, b) => a.order - b.order);
-}
+});
 
 export async function createCategory(category: Category): Promise<Category> {
   const useMongo = await ensureMongoSeeded();
@@ -264,14 +268,14 @@ export async function deleteCategory(id: string): Promise<boolean> {
   return mem.categories.length < before;
 }
 
-export async function getStoreSettings(): Promise<StoreSettings> {
+export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
   const useMongo = await ensureMongoSeeded();
   if (useMongo) {
     const doc = await StoreSettingsModel.findOne({ key: 'default' }).lean();
     if (doc) return cleanDoc<StoreSettings>(doc);
   }
   return { ...getMemoryStore().settings };
-}
+});
 
 export async function updateStoreSettings(
   updates: Partial<StoreSettings>

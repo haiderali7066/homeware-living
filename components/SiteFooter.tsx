@@ -248,7 +248,8 @@ export function SiteFooter() {
                   src={BRAND_LOGO_DARK_PATH}
                   alt={settings.storeName}
                   width={116}
-                  height={72}
+                  height={77}
+                  loading="lazy"
                   className="h-10 w-auto object-contain mix-blend-screen"
                 />
               </Link>

@@ -5,7 +5,7 @@ import {
   listProducts,
 } from '@/lib/data-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [products, categories, settings] = await Promise.all([

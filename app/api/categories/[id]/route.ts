@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff } from '@/lib/auth';
 import { deleteCategory, updateCategory } from '@/lib/data-store';
@@ -32,6 +33,8 @@ export async function PATCH(
     if (!category) {
       return NextResponse.json({ error: 'Category not found' }, { status: 404 });
     }
+    revalidatePath('/', 'layout');
+    revalidatePath('/shop');
     return NextResponse.json({ category });
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
@@ -52,5 +55,7 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: 'Category not found' }, { status: 404 });
   }
+  revalidatePath('/', 'layout');
+  revalidatePath('/shop');
   return NextResponse.json({ ok: true });
 }
