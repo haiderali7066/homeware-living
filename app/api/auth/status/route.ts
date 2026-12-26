@@ -11,9 +11,13 @@ export async function GET() {
   const adminEnvConfigured = Boolean(process.env.ADMIN_PASSCODE?.trim());
   const managerEnvConfigured = Boolean(process.env.MANAGER_PASSCODE?.trim());
 
+  const adminConfigured = adminEnvConfigured || Boolean(adminCred);
+  const managerConfigured = managerEnvConfigured || Boolean(managerCred);
+
   return NextResponse.json({
-    adminConfigured: adminEnvConfigured || Boolean(adminCred),
-    managerConfigured: managerEnvConfigured || Boolean(managerCred),
+    configured: adminConfigured || managerConfigured,
+    adminConfigured,
+    managerConfigured,
     adminEnvControlled: adminEnvConfigured,
     managerEnvControlled: managerEnvConfigured,
     mongoConnected: isMongoConfigured(),

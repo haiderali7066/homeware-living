@@ -37,7 +37,6 @@ import type {
   OrderStatus,
   PaymentStatus,
   Product,
-  StaffRole,
   StoreSettings,
 } from '@/lib/types';
 import { useStore } from './StoreProvider';
@@ -53,6 +52,7 @@ type AdminTab =
   | 'settings';
 
 interface AuthStatus {
+  configured: boolean;
   adminConfigured: boolean;
   managerConfigured: boolean;
   adminEnvControlled: boolean;
@@ -72,12 +72,19 @@ export function AdminPanelClient() {
   } = useStore();
 
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
-  const [selectedRole, setSelectedRole] = useState<StaffRole>('admin');
-  const [authEmail, setAuthEmail] = useState('admin@homewareliving.com');
+  const [authEmail, setAuthEmail] = useState('');
   const [authName, setAuthName] = useState('Store Admin');
   const [authPasscode, setAuthPasscode] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  // Manager account setup (Admin-only)
+  const [mgrEmail, setMgrEmail] = useState('');
+  const [mgrName, setMgrName] = useState('Store Manager');
+  const [mgrPasscode, setMgrPasscode] = useState('');
+  const [mgrSaving, setMgrSaving] = useState(false);
+  const [mgrMessage, setMgrMessage] = useState('');
+  const [mgrError, setMgrError] = useState('');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -168,10 +175,21 @@ export function AdminPanelClient() {
         const d = await setRes.json();
         setSettings(d.settings || null);
       }
+      if (staffUser?.role === 'admin') {
+        const mgrRes = await fetch('/api/auth/manager', {
+          headers,
+          cache: 'no-store',
+        });
+        if (mgrRes.ok) {
+          const d = await mgrRes.json();
+          if (d.email) setMgrEmail(d.email);
+          if (d.name) setMgrName(d.name);
+        }
+      }
     } finally {
       setLoadingData(false);
     }
-  }, [staffToken]);
+  }, [staffToken, staffUser?.role]);
 
   useEffect(() => {
     if (!staffToken) return;
@@ -186,25 +204,22 @@ export function AdminPanelClient() {
     };
   }, [staffToken, fetchAdminData]);
 
-  const isRoleConfigured =
-    selectedRole === 'admin'
-      ? authStatus?.adminConfigured
-      : authStatus?.managerConfigured;
+  const isPortalConfigured = Boolean(authStatus?.configured);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthSubmitting(true);
     setAuthError('');
     try {
-      const endpoint = isRoleConfigured ? '/api/auth/login' : '/api/auth/claim';
-      const payload = isRoleConfigured
+      const endpoint = isPortalConfigured
+        ? '/api/auth/login'
+        : '/api/auth/claim';
+      const payload = isPortalConfigured
         ? {
-            role: selectedRole,
             email: authEmail.trim(),
             passcode: authPasscode,
           }
         : {
-            role: selectedRole,
             email: authEmail.trim(),
             name: authName.trim(),
             passcode: authPasscode,
@@ -229,6 +244,44 @@ export function AdminPanelClient() {
       setAuthError('Network error during authentication.');
     } finally {
       setAuthSubmitting(false);
+    }
+  };
+
+  const handleSaveManagerAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffToken) return;
+    setMgrSaving(true);
+    setMgrMessage('');
+    setMgrError('');
+    try {
+      const res = await fetch('/api/auth/manager', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${staffToken}`,
+        },
+        body: JSON.stringify({
+          email: mgrEmail.trim(),
+          name: mgrName.trim(),
+          passcode: mgrPasscode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMgrError(data.error || 'Could not save Manager account.');
+        return;
+      }
+      setMgrPasscode('');
+      setMgrMessage(
+        'Manager account saved. They can now sign in from the same portal.'
+      );
+      showToast('Manager account updated');
+      const stRes = await fetch('/api/auth/status');
+      if (stRes.ok) setAuthStatus(await stRes.json());
+    } catch {
+      setMgrError('Network error while saving Manager account.');
+    } finally {
+      setMgrSaving(false);
     }
   };
 
@@ -501,114 +554,100 @@ export function AdminPanelClient() {
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Staff &amp; Operations Portal
-            </span>
-            <h1 className="font-headline text-[28px] text-on-surface">
-              {isRoleConfigured
-                ? 'Sign in to Admin Panel'
-                : 'Initial Staff Passcode Setup'}
-            </h1>
-            <p className="font-body text-[13px] text-on-surface-variant">
-              {isRoleConfigured
-                ? 'Select your role and enter your passcode to manage inventory, orders, and settings.'
-                : 'Claim the first-run passcode for this role. Once claimed, login is protected with scrypt hashing.'}
-            </p>
-          </div>
-
-          {/* Role Toggle */}
-          <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-container p-1">
-            {(['admin', 'manager'] as const).map((role) => (
-              <button
-                key={role}
-                type="button"
-                onClick={() => {
-                  setSelectedRole(role);
-                  setAuthEmail(
-                    role === 'admin'
-                      ? 'admin@homewareliving.com'
-                      : 'manager@homewareliving.com'
-                  );
-                  setAuthName(role === 'admin' ? 'Store Admin' : 'Store Manager');
-                  setAuthError('');
-                }}
-                className={`cursor-pointer rounded-md py-2 font-label text-[13px] font-semibold capitalize transition-colors ${
-                  selectedRole === role
-                    ? 'bg-surface text-on-surface shadow-sm'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {role === 'admin' ? 'Admin (Full)' : 'Manager (Ops)'}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5">
-            {!isRoleConfigured && (
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-semibold text-on-surface">
-                  Staff Name
+          {authStatus === null ? (
+            <div className="py-6 text-center font-body text-[13px] text-on-surface-variant">
+              Loading staff portal...
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
+                  Staff &amp; Operations Portal
                 </span>
-                <input
-                  type="text"
-                  required
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
-                />
-              </label>
-            )}
+                <h1 className="font-headline text-[28px] text-on-surface">
+                  {isPortalConfigured
+                    ? 'Sign in to Staff Portal'
+                    : 'Initial Admin Setup'}
+                </h1>
+                <p className="font-body text-[13px] text-on-surface-variant">
+                  {isPortalConfigured
+                    ? 'Sign in with your Admin or Manager email and passcode. Your permissions are assigned automatically.'
+                    : 'Create the first Admin account to secure the portal. Once claimed, login is protected with scrypt hashing and you can add a Manager inside Store Settings.'}
+                </p>
+              </div>
 
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] font-semibold text-on-surface">
-                Staff Email
-              </span>
-              <input
-                type="email"
-                required
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
-              />
-            </label>
+              <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5">
+                {!isPortalConfigured && (
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[12px] font-semibold text-on-surface">
+                      Admin Name
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                )}
 
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] font-semibold text-on-surface">
-                {isRoleConfigured
-                  ? 'Passcode'
-                  : 'Create Passcode (min 6 characters)'}
-              </span>
-              <input
-                type="password"
-                required
-                minLength={isRoleConfigured ? 1 : 6}
-                value={authPasscode}
-                onChange={(e) => setAuthPasscode(e.target.value)}
-                placeholder="••••••••"
-                className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
-              />
-            </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-semibold text-on-surface">
+                    Email Address
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@homewareliving.com"
+                    className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
+                  />
+                </label>
 
-            {authError && (
-              <p className="font-body text-[13px] text-error">{authError}</p>
-            )}
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-semibold text-on-surface">
+                    {isPortalConfigured
+                      ? 'Passcode'
+                      : 'Create Passcode (min 6 characters)'}
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    autoComplete={
+                      isPortalConfigured ? 'current-password' : 'new-password'
+                    }
+                    minLength={isPortalConfigured ? 1 : 6}
+                    value={authPasscode}
+                    onChange={(e) => setAuthPasscode(e.target.value)}
+                    placeholder="••••••••"
+                    className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
+                  />
+                </label>
 
-            <button
-              type="submit"
-              disabled={authSubmitting}
-              className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-[14px] font-semibold text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
-            >
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>
-                {authSubmitting
-                  ? 'Verifying...'
-                  : isRoleConfigured
-                  ? `Sign In as ${selectedRole === 'admin' ? 'Admin' : 'Manager'}`
-                  : `Claim ${selectedRole === 'admin' ? 'Admin' : 'Manager'} Account`}
-              </span>
-            </button>
-          </form>
+                {authError && (
+                  <p className="font-body text-[13px] text-error">{authError}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authSubmitting}
+                  className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-[14px] font-semibold text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
+                >
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {authSubmitting
+                      ? 'Verifying...'
+                      : isPortalConfigured
+                      ? 'Sign In'
+                      : 'Create Admin Account'}
+                  </span>
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </div>
     );
@@ -1534,6 +1573,102 @@ export function AdminPanelClient() {
               >
                 Save Store Settings
               </button>
+            </form>
+          )}
+
+          {activeTab === 'settings' && isAdminRole && (
+            <form
+              onSubmit={handleSaveManagerAccount}
+              className="mt-6 max-w-2xl rounded-lg border border-outline-variant bg-surface p-6 flex flex-col gap-4"
+            >
+              <div>
+                <h2 className="font-title text-[18px] font-semibold text-on-surface">
+                  Manager Account Access
+                </h2>
+                <p className="font-body text-[13px] text-on-surface-variant">
+                  Configure the Manager login for the same Staff Portal. Managers
+                  can manage products, categories, and orders without changing
+                  store or payment settings.
+                </p>
+              </div>
+
+              {authStatus?.managerEnvControlled ? (
+                <p className="rounded-md bg-cream-surface px-4 py-3 font-body text-[13px] text-on-surface-variant">
+                  Manager access is currently controlled by the{' '}
+                  <span className="font-mono">MANAGER_PASSCODE</span> environment
+                  variable. Managers can sign in using that passcode at the same
+                  portal.
+                </p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-[12px] font-semibold">
+                        Manager Name
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={mgrName}
+                        onChange={(e) => setMgrName(e.target.value)}
+                        className="rounded-[10px] border border-outline-variant px-4 py-2 text-[14px]"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-[12px] font-semibold">
+                        Manager Email
+                      </span>
+                      <input
+                        type="email"
+                        required
+                        value={mgrEmail}
+                        onChange={(e) => setMgrEmail(e.target.value)}
+                        placeholder="manager@homewareliving.com"
+                        className="rounded-[10px] border border-outline-variant px-4 py-2 text-[14px]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[12px] font-semibold">
+                      {authStatus?.managerConfigured
+                        ? 'New Passcode (min 6 characters)'
+                        : 'Manager Passcode (min 6 characters)'}
+                    </span>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={mgrPasscode}
+                      onChange={(e) => setMgrPasscode(e.target.value)}
+                      placeholder="••••••••"
+                      className="rounded-[10px] border border-outline-variant px-4 py-2 font-mono text-[14px]"
+                    />
+                  </label>
+
+                  {mgrError && (
+                    <p className="font-body text-[13px] text-error">{mgrError}</p>
+                  )}
+                  {mgrMessage && (
+                    <p className="font-body text-[13px] text-success">
+                      {mgrMessage}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={mgrSaving}
+                    className="w-fit cursor-pointer rounded-full bg-inverse-surface px-6 py-2.5 font-label text-[13px] font-semibold text-on-inverse-surface hover:bg-secondary-container disabled:opacity-50"
+                  >
+                    {mgrSaving
+                      ? 'Saving...'
+                      : authStatus?.managerConfigured
+                      ? 'Update Manager Login'
+                      : 'Create Manager Login'}
+                  </button>
+                </>
+              )}
             </form>
           )}
         </div>

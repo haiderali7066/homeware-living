@@ -8,8 +8,7 @@ import {
 import { getStaffCredential } from '@/lib/data-store';
 
 const LoginSchema = z.object({
-  role: z.enum(['admin', 'manager']).default('admin'),
-  email: z.string().trim().email().max(150).optional(),
+  email: z.string().trim().email().max(150),
   passcode: z.string().min(1).max(120),
 });
 
@@ -19,61 +18,99 @@ export async function POST(req: NextRequest) {
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Please provide a valid passcode.' },
+        { error: 'Please enter a valid email and passcode.' },
         { status: 400 }
       );
     }
 
-    const { role, email, passcode } = parsed.data;
-    const envPasscode =
-      role === 'admin'
-        ? process.env.ADMIN_PASSCODE?.trim()
-        : process.env.MANAGER_PASSCODE?.trim();
+    const email = parsed.data.email.toLowerCase();
+    const passcode = parsed.data.passcode;
 
-    if (envPasscode) {
-      if (!verifyEnvPasscode(passcode, envPasscode)) {
-        return NextResponse.json(
-          { error: 'Invalid credentials.' },
-          { status: 401 }
-        );
-      }
-      const user = {
-        id: `staff-${role}`,
-        email:
-          email?.toLowerCase() ||
-          (role === 'admin'
-            ? 'admin@homewareliving.com'
-            : 'manager@homewareliving.com'),
-        name: role === 'admin' ? 'Store Admin' : 'Store Manager',
-        role,
-      };
-      const token = signBearerToken(user);
-      return NextResponse.json({ token, user });
-    }
+    const envAdminPasscode = process.env.ADMIN_PASSCODE?.trim();
+    const envManagerPasscode = process.env.MANAGER_PASSCODE?.trim();
 
-    const cred = await getStaffCredential(role);
-    if (!cred) {
+    const [adminCred, managerCred] = await Promise.all([
+      envAdminPasscode ? Promise.resolve(null) : getStaffCredential('admin'),
+      envManagerPasscode ? Promise.resolve(null) : getStaffCredential('manager'),
+    ]);
+
+    const anyConfigured = Boolean(
+      envAdminPasscode || envManagerPasscode || adminCred || managerCred
+    );
+    if (!anyConfigured) {
       return NextResponse.json(
-        { error: 'Staff passcode has not been claimed yet.' },
+        { error: 'Staff access has not been set up yet.' },
         { status: 404 }
       );
     }
 
-    if (!verifyScryptPasscode(passcode, cred.salt, cred.passwordHash)) {
+    // 1. Check exact saved-account email matches (when not overridden by env)
+    if (adminCred && adminCred.email.toLowerCase() === email) {
+      if (verifyScryptPasscode(passcode, adminCred.salt, adminCred.passwordHash)) {
+        const user = {
+          id: 'staff-admin',
+          email: adminCred.email,
+          name: adminCred.name,
+          role: 'admin' as const,
+        };
+        return NextResponse.json({ token: signBearerToken(user), user });
+      }
       return NextResponse.json(
-        { error: 'Invalid credentials.' },
+        { error: 'Invalid email or passcode.' },
         { status: 401 }
       );
     }
 
-    const user = {
-      id: `staff-${role}`,
-      email: cred.email,
-      name: cred.name,
-      role,
-    };
-    const token = signBearerToken(user);
-    return NextResponse.json({ token, user });
+    if (managerCred && managerCred.email.toLowerCase() === email) {
+      if (
+        verifyScryptPasscode(passcode, managerCred.salt, managerCred.passwordHash)
+      ) {
+        const user = {
+          id: 'staff-manager',
+          email: managerCred.email,
+          name: managerCred.name,
+          role: 'manager' as const,
+        };
+        return NextResponse.json({ token: signBearerToken(user), user });
+      }
+      return NextResponse.json(
+        { error: 'Invalid email or passcode.' },
+        { status: 401 }
+      );
+    }
+
+    // 2. Check environment-configured passcodes (always override claimed hashes)
+    const envAdminMatch = envAdminPasscode
+      ? verifyEnvPasscode(passcode, envAdminPasscode)
+      : false;
+    const envManagerMatch = envManagerPasscode
+      ? verifyEnvPasscode(passcode, envManagerPasscode)
+      : false;
+
+    if (envAdminMatch) {
+      const user = {
+        id: 'staff-admin',
+        email,
+        name: 'Store Admin',
+        role: 'admin' as const,
+      };
+      return NextResponse.json({ token: signBearerToken(user), user });
+    }
+
+    if (envManagerMatch) {
+      const user = {
+        id: 'staff-manager',
+        email,
+        name: 'Store Manager',
+        role: 'manager' as const,
+      };
+      return NextResponse.json({ token: signBearerToken(user), user });
+    }
+
+    return NextResponse.json(
+      { error: 'Invalid email or passcode.' },
+      { status: 401 }
+    );
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }

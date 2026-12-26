@@ -457,3 +457,22 @@ export async function saveStaffCredential(cred: {
   mem.staffCredentials[cred.role] = cred;
   return true;
 }
+
+export async function upsertStaffCredential(cred: {
+  role: StaffRole;
+  email: string;
+  name: string;
+  passwordHash: string;
+  salt: string;
+}): Promise<void> {
+  const useMongo = await ensureMongoSeeded();
+  if (useMongo) {
+    await StaffCredentialModel.findOneAndUpdate(
+      { role: cred.role },
+      { $set: cred },
+      { upsert: true, new: true }
+    );
+    return;
+  }
+  getMemoryStore().staffCredentials[cred.role] = cred;
+}

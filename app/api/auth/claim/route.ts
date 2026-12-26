@@ -4,7 +4,6 @@ import { hashPasscode, signBearerToken } from '@/lib/auth';
 import { getStaffCredential, saveStaffCredential } from '@/lib/data-store';
 
 const ClaimSchema = z.object({
-  role: z.enum(['admin', 'manager']).default('admin'),
   email: z.string().trim().email().max(150),
   name: z.string().trim().min(2).max(80),
   passcode: z.string().min(6).max(120),
@@ -21,30 +20,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { role, email, name, passcode } = parsed.data;
-    const envPasscode =
-      role === 'admin'
-        ? process.env.ADMIN_PASSCODE?.trim()
-        : process.env.MANAGER_PASSCODE?.trim();
+    const { email, name, passcode } = parsed.data;
+    const envPasscode = process.env.ADMIN_PASSCODE?.trim();
 
     if (envPasscode) {
       return NextResponse.json(
-        { error: 'Passcode is controlled by environment configuration.' },
+        { error: 'Admin passcode is controlled by environment configuration.' },
         { status: 409 }
       );
     }
 
-    const existing = await getStaffCredential(role);
+    const existing = await getStaffCredential('admin');
     if (existing) {
       return NextResponse.json(
-        { error: `${role} account has already been claimed.` },
+        { error: 'Admin account has already been claimed.' },
         { status: 409 }
       );
     }
 
     const { salt, hash } = hashPasscode(passcode);
     const saved = await saveStaffCredential({
-      role,
+      role: 'admin',
       email: email.toLowerCase(),
       name,
       passwordHash: hash,
@@ -59,10 +55,10 @@ export async function POST(req: NextRequest) {
     }
 
     const user = {
-      id: `staff-${role}`,
+      id: 'staff-admin',
       email: email.toLowerCase(),
       name,
-      role,
+      role: 'admin' as const,
     };
     const token = signBearerToken(user);
 
