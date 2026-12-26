@@ -257,14 +257,14 @@ export function SiteFooter() {
               </p>
             </div>
             <p className="font-body text-[12px] text-outline">
-              Developed by Devntom Solutions ·{' '}
+              Developed by{' '}
               <a
                 href="https://devntomsolutions.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline underline-offset-2 hover:text-on-inverse-surface transition-colors"
               >
-                devntomsolutions.com
+                Devntom Solutions
               </a>
             </p>
           </div>
