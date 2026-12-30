@@ -26,7 +26,7 @@ export function ProductCard({
       <div className="flex flex-col gap-2.5">
         <div className="relative aspect-square w-full overflow-hidden rounded-md border border-outline-variant bg-surface-container-low">
           {discount > 0 && (
-            <span className="absolute top-2 left-2 z-10 rounded-full bg-primary px-2 py-0.5 font-label text-[11px] font-semibold leading-[14px] tracking-[0.4px] text-on-primary tabular-nums">
+            <span className="absolute top-2 left-2 z-10 rounded-full bg-success px-2 py-0.5 font-label text-[11px] font-semibold leading-[14px] tracking-[0.4px] text-on-success tabular-nums">
               -{discount}%
             </span>
           )}
@@ -84,13 +84,13 @@ export function ProductCard({
       </div>
 
       {savings > 0 && (
-        <footer className="flex flex-col gap-0.5 rounded-sm bg-sale-tint px-2 py-2 text-center">
+        <footer className="flex flex-col gap-0.5 rounded-sm bg-success/10 px-2 py-2 text-center">
           {!compactFooter && (
-            <span className="hidden md:block font-label text-[11px] font-semibold uppercase tracking-[0.4px] text-on-sale-tint">
+            <span className="hidden md:block font-label text-[11px] font-semibold uppercase tracking-[0.4px] text-success">
               Sale Price
             </span>
           )}
-          <p className="font-label text-[12px] font-semibold leading-[16px] tracking-[0.25px] text-on-sale-tint tabular-nums">
+          <p className="font-label text-[12px] font-semibold leading-[16px] tracking-[0.25px] text-success tabular-nums">
             You save {formatRs(savings)}
           </p>
           {!compactFooter && (
