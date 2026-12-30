@@ -73,7 +73,6 @@ export function AdminPanelClient() {
 
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authEmail, setAuthEmail] = useState('');
-  const [authName, setAuthName] = useState('Store Admin');
   const [authPasscode, setAuthPasscode] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
@@ -204,31 +203,18 @@ export function AdminPanelClient() {
     };
   }, [staffToken, fetchAdminData]);
 
-  const isPortalConfigured = Boolean(authStatus?.configured);
-
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthSubmitting(true);
     setAuthError('');
     try {
-      const endpoint = isPortalConfigured
-        ? '/api/auth/login'
-        : '/api/auth/claim';
-      const payload = isPortalConfigured
-        ? {
-            email: authEmail.trim(),
-            passcode: authPasscode,
-          }
-        : {
-            email: authEmail.trim(),
-            name: authName.trim(),
-            passcode: authPasscode,
-          };
-
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          email: authEmail.trim(),
+          passcode: authPasscode,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -554,100 +540,74 @@ export function AdminPanelClient() {
             />
           </div>
 
-          {authStatus === null ? (
-            <div className="py-6 text-center font-body text-[13px] text-on-surface-variant">
-              Loading staff portal...
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
-                  Staff &amp; Operations Portal
-                </span>
-                <h1 className="font-headline text-[28px] text-on-surface">
-                  {isPortalConfigured
-                    ? 'Sign in to Staff Portal'
-                    : 'Initial Admin Setup'}
-                </h1>
-                <p className="font-body text-[13px] text-on-surface-variant">
-                  {isPortalConfigured
-                    ? 'Sign in with your Admin or Manager email and passcode. Your permissions are assigned automatically.'
-                    : 'Create the first Admin account to secure the portal. Once claimed, login is protected with scrypt hashing and you can add a Manager inside Store Settings.'}
-                </p>
-              </div>
+          <div className="flex flex-col gap-1">
+            <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-primary">
+              Staff &amp; Operations Portal
+            </span>
+            <h1 className="font-headline text-[28px] text-on-surface">
+              Sign in to Staff Portal
+            </h1>
+            <p className="font-body text-[13px] text-on-surface-variant">
+              Sign in with your Admin or Manager email and passcode. Your
+              permissions are assigned automatically.
+            </p>
+            {authStatus && !authStatus.configured && (
+              <p className="mt-2 rounded-md bg-cream-surface px-3 py-2 font-body text-[12px] text-on-surface-variant">
+                No staff account has been created yet. Run{' '}
+                <span className="font-mono font-medium">
+                  node scripts/create-admin.mjs
+                </span>{' '}
+                on the server or set{' '}
+                <span className="font-mono font-medium">ADMIN_PASSCODE</span> in
+                your environment variables.
+              </p>
+            )}
+          </div>
 
-              <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5">
-                {!isPortalConfigured && (
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-[12px] font-semibold text-on-surface">
-                      Admin Name
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
-                    />
-                  </label>
-                )}
+          <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-on-surface">
+                Email Address
+              </span>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="you@homewareliving.com"
+                className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
+              />
+            </label>
 
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold text-on-surface">
-                    Email Address
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="you@homewareliving.com"
-                    className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-body text-[14px] focus:border-primary focus:outline-none"
-                  />
-                </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[12px] font-semibold text-on-surface">
+                Passcode
+              </span>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={authPasscode}
+                onChange={(e) => setAuthPasscode(e.target.value)}
+                placeholder="••••••••"
+                className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
+              />
+            </label>
 
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold text-on-surface">
-                    {isPortalConfigured
-                      ? 'Passcode'
-                      : 'Create Passcode (min 6 characters)'}
-                  </span>
-                  <input
-                    type="password"
-                    required
-                    autoComplete={
-                      isPortalConfigured ? 'current-password' : 'new-password'
-                    }
-                    minLength={isPortalConfigured ? 1 : 6}
-                    value={authPasscode}
-                    onChange={(e) => setAuthPasscode(e.target.value)}
-                    placeholder="••••••••"
-                    className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
-                  />
-                </label>
+            {authError && (
+              <p className="font-body text-[13px] text-error">{authError}</p>
+            )}
 
-                {authError && (
-                  <p className="font-body text-[13px] text-error">{authError}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={authSubmitting}
-                  className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-[14px] font-semibold text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
-                >
-                  <Lock className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {authSubmitting
-                      ? 'Verifying...'
-                      : isPortalConfigured
-                      ? 'Sign In'
-                      : 'Create Admin Account'}
-                  </span>
-                </button>
-              </form>
-            </>
-          )}
+            <button
+              type="submit"
+              disabled={authSubmitting}
+              className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-[14px] font-semibold text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>{authSubmitting ? 'Verifying...' : 'Sign In'}</span>
+            </button>
+          </form>
         </div>
       </div>
     );

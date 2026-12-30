@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import type { Model } from 'mongoose';
 import { connectMongo } from './db';
 import {
   CategoryModel,
@@ -44,6 +45,7 @@ interface MemoryStore {
 
 declare global {
   var __homewareMemoryStore: MemoryStore | undefined;
+  var __homewareSeedPromise: Promise<boolean> | undefined;
 }
 
 function getMemoryStore(): MemoryStore {
@@ -62,6 +64,47 @@ function getMemoryStore(): MemoryStore {
   return globalThis.__homewareMemoryStore;
 }
 
+function isDuplicateKeyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: number; writeErrors?: Array<{ code?: number }> };
+  if (e.code === 11000) return true;
+  if (
+    Array.isArray(e.writeErrors) &&
+    e.writeErrors.length > 0 &&
+    e.writeErrors.every((we) => we?.code === 11000)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+async function seedCollectionIfEmpty(
+  model: Model<any>,
+  docs: Array<{ id: string } & Record<string, unknown>>
+): Promise<void> {
+  if (docs.length === 0) return;
+  const count = await model.countDocuments();
+  if (count > 0) return;
+
+  try {
+    await model.bulkWrite(
+      docs.map((doc) => ({
+        updateOne: {
+          filter: { id: doc.id },
+          update: { $setOnInsert: doc },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
+  } catch (err) {
+    // Ignore benign E11000 races when parallel Next.js build workers seed simultaneously.
+    if (!isDuplicateKeyError(err)) {
+      throw err;
+    }
+  }
+}
+
 async function ensureMongoSeeded(): Promise<boolean> {
   const conn = await connectMongo();
   if (!conn) return false;
@@ -69,29 +112,71 @@ async function ensureMongoSeeded(): Promise<boolean> {
   const mem = getMemoryStore();
   if (mem.seededMongo) return true;
 
-  const [catCount, prodCount, settingsCount, orderCount] = await Promise.all([
-    CategoryModel.countDocuments(),
-    ProductModel.countDocuments(),
-    StoreSettingsModel.countDocuments({ key: 'default' }),
-    OrderModel.countDocuments(),
-  ]);
+  if (!globalThis.__homewareSeedPromise) {
+    globalThis.__homewareSeedPromise = (async () => {
+      try {
+        const [catCount, prodCount, settingsCount, orderCount] = await Promise.all([
+          CategoryModel.countDocuments(),
+          ProductModel.countDocuments(),
+          StoreSettingsModel.countDocuments({ key: 'default' }),
+          OrderModel.countDocuments(),
+        ]);
 
-  if (catCount === 0) {
-    await CategoryModel.insertMany(SEED_CATEGORIES);
-  }
-  if (prodCount === 0) {
-    await ProductModel.insertMany(SEED_PRODUCTS);
-  }
-  if (settingsCount === 0) {
-    await StoreSettingsModel.create({ key: 'default', ...DEFAULT_SETTINGS });
-  }
-  if (orderCount === 0) {
-    await OrderModel.insertMany(SEED_ORDERS);
-    await InquiryModel.insertMany(SEED_INQUIRIES);
+        const tasks: Promise<unknown>[] = [];
+
+        if (catCount === 0) {
+          tasks.push(
+            seedCollectionIfEmpty(
+              CategoryModel,
+              SEED_CATEGORIES as unknown as Array<{ id: string } & Record<string, unknown>>
+            )
+          );
+        }
+        if (prodCount === 0) {
+          tasks.push(
+            seedCollectionIfEmpty(
+              ProductModel,
+              SEED_PRODUCTS as unknown as Array<{ id: string } & Record<string, unknown>>
+            )
+          );
+        }
+        if (settingsCount === 0) {
+          tasks.push(
+            StoreSettingsModel.updateOne(
+              { key: 'default' },
+              { $setOnInsert: { key: 'default', ...DEFAULT_SETTINGS } },
+              { upsert: true }
+            ).catch((err: unknown) => {
+              if (!isDuplicateKeyError(err)) throw err;
+            })
+          );
+        }
+        if (orderCount === 0) {
+          tasks.push(
+            seedCollectionIfEmpty(
+              OrderModel,
+              SEED_ORDERS as unknown as Array<{ id: string } & Record<string, unknown>>
+            ),
+            seedCollectionIfEmpty(
+              InquiryModel,
+              SEED_INQUIRIES as unknown as Array<{ id: string } & Record<string, unknown>>
+            )
+          );
+        }
+
+        if (tasks.length > 0) {
+          await Promise.all(tasks);
+        }
+
+        mem.seededMongo = true;
+        return true;
+      } finally {
+        globalThis.__homewareSeedPromise = undefined;
+      }
+    })();
   }
 
-  mem.seededMongo = true;
-  return true;
+  return globalThis.__homewareSeedPromise;
 }
 
 function cleanDoc<T>(doc: any): T {
