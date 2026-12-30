@@ -9,6 +9,7 @@ import {
   LuClipboardList as ClipboardList,
   LuCreditCard as CreditCard,
   LuEye as Eye,
+  LuEyeOff as EyeOff,
   LuLayoutDashboard as LayoutDashboard,
   LuLoaderCircle as LoaderCircle,
   LuLock as Lock,
@@ -31,6 +32,8 @@ import {
   BRAND_LOGO_DARK_PATH,
   BRAND_LOGO_PATH,
   PRODUCT_IMAGES,
+  formatPaymentMethod,
+  formatPaymentMethodShort,
   formatRs,
 } from '@/lib/seed-data';
 import type {
@@ -39,6 +42,7 @@ import type {
   Inquiry,
   Order,
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
   Product,
   StoreSettings,
@@ -53,10 +57,11 @@ import {
   SettingsFormSkeleton,
 } from './AdminLoadingSkeletons';
 import {
-  AdminOrderDetailsDrawer,
+  AdminOrderDetailsView,
   getOrderStatusTone,
   getPaymentStatusTone,
-} from './AdminOrderDetailsDrawer';
+} from './AdminOrderDetailsView';
+import { OrderInvoicePrint } from './OrderInvoicePrint';
 import { useStore } from './StoreProvider';
 
 type AdminTab =
@@ -92,6 +97,7 @@ export function AdminPanelClient() {
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authEmail, setAuthEmail] = useState('');
   const [authPasscode, setAuthPasscode] = useState('');
+  const [showAuthPasscode, setShowAuthPasscode] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
@@ -122,6 +128,9 @@ export function AdminPanelClient() {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     'All' | OrderStatus
+  >('All');
+  const [orderPaymentFilter, setOrderPaymentFilter] = useState<
+    'All' | PaymentMethod
   >('All');
 
   // Product modal state
@@ -610,16 +619,24 @@ export function AdminPanelClient() {
       if (orderStatusFilter !== 'All' && o.orderStatus !== orderStatusFilter) {
         return false;
       }
+      if (
+        orderPaymentFilter !== 'All' &&
+        o.paymentMethod !== orderPaymentFilter
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         o.orderNumber.toLowerCase().includes(q) ||
         o.customerName.toLowerCase().includes(q) ||
         o.customerPhone.toLowerCase().includes(q) ||
         o.customerEmail.toLowerCase().includes(q) ||
-        o.city.toLowerCase().includes(q)
+        o.city.toLowerCase().includes(q) ||
+        (o.paymentReference || '').toLowerCase().includes(q) ||
+        (o.safepayTracker || '').toLowerCase().includes(q)
       );
     });
-  }, [orders, orderSearch, orderStatusFilter]);
+  }, [orders, orderSearch, orderStatusFilter, orderPaymentFilter]);
 
   const filteredProducts = useMemo(() => {
     if (!productSearch.trim()) return products;
@@ -697,15 +714,30 @@ export function AdminPanelClient() {
               <span className="font-label text-[12px] font-semibold text-on-surface">
                 Passcode
               </span>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={authPasscode}
-                onChange={(e) => setAuthPasscode(e.target.value)}
-                placeholder="••••••••"
-                className="rounded-[10px] border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showAuthPasscode ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={authPasscode}
+                  onChange={(e) => setAuthPasscode(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-[10px] border border-outline-variant bg-surface pl-4 pr-11 py-2.5 font-mono text-[14px] focus:border-primary focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAuthPasscode((prev) => !prev)}
+                  aria-label={showAuthPasscode ? 'Hide passcode' : 'Show passcode'}
+                  aria-pressed={showAuthPasscode}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-on-surface-variant hover:text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  {showAuthPasscode ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </label>
 
             {authError && (
@@ -740,23 +772,25 @@ export function AdminPanelClient() {
   const isAdminRole = staffUser.role === 'admin';
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-surface-container-low">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-surface-container-low print:bg-white">
       {/* Mobile Top Bar */}
-      <div className="lg:hidden flex items-center justify-between bg-inverse-surface text-on-inverse-surface px-4 py-3">
+      <div className="print:hidden lg:hidden flex items-center justify-between bg-inverse-surface text-on-inverse-surface px-4 py-3">
         <button
           type="button"
           onClick={() => setMobileNavOpen(true)}
           aria-label="Open admin menu"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-secondary-container"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary-container"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <span className="font-display text-[17px]">Admin Panel</span>
+        <span className="font-title text-[15px] font-semibold tracking-wide">
+          Admin Console
+        </span>
         <button
           type="button"
           onClick={handleLogout}
           aria-label="Logout"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-secondary-container"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary-container"
         >
           <LogOut className="h-4 w-4" />
         </button>
@@ -764,9 +798,9 @@ export function AdminPanelClient() {
 
       {/* Sidebar */}
       <aside
-        className={`${
+        className={`print:hidden ${
           mobileNavOpen ? 'fixed inset-0 z-50 flex' : 'hidden lg:flex'
-        } lg:w-64 lg:shrink-0 flex-col bg-inverse-surface text-on-inverse-surface`}
+        } lg:w-60 lg:shrink-0 flex-col bg-inverse-surface text-on-inverse-surface border-r border-secondary-container`}
       >
         {mobileNavOpen && (
           <div
@@ -774,9 +808,9 @@ export function AdminPanelClient() {
             className="fixed inset-0 bg-secondary/60 lg:hidden"
           />
         )}
-        <div className="relative z-10 flex h-full w-64 flex-col justify-between bg-inverse-surface p-4">
+        <div className="relative z-10 flex h-full w-60 flex-col justify-between bg-inverse-surface p-4">
           <div className="flex flex-col gap-6">
-            <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center justify-between px-2 pt-1 pb-2 border-b border-secondary-container">
               <Link
                 href="/"
                 aria-label="Homeware & Living"
@@ -788,7 +822,7 @@ export function AdminPanelClient() {
                   width={116}
                   height={77}
                   loading="lazy"
-                  className="h-10 w-auto object-contain mix-blend-screen"
+                  className="h-9 w-auto object-contain mix-blend-screen"
                 />
               </Link>
               <button
@@ -807,11 +841,12 @@ export function AdminPanelClient() {
                   type="button"
                   onClick={() => {
                     setActiveTab(item.id);
+                    setSelectedOrder(null);
                     setMobileNavOpen(false);
                   }}
-                  className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 font-label text-[13px] font-semibold transition-colors ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 font-label text-[13px] font-medium transition-colors ${
                     activeTab === item.id
-                      ? 'bg-primary text-on-primary'
+                      ? 'bg-primary text-on-primary font-semibold'
                       : 'text-outline hover:bg-secondary-container hover:text-on-inverse-surface'
                   }`}
                 >
@@ -822,13 +857,13 @@ export function AdminPanelClient() {
             </nav>
           </div>
 
-          <div className="border-t border-secondary-container pt-4 flex flex-col gap-3">
-            <div className="px-2">
-              <p className="font-title text-[13px] font-semibold text-on-inverse-surface">
+          <div className="border-t border-secondary-container pt-4 flex flex-col gap-2">
+            <div className="px-2 pb-1">
+              <p className="font-title text-[13px] font-semibold text-on-inverse-surface truncate">
                 {staffUser.name}
               </p>
               <p className="font-mono text-[11px] text-outline uppercase">
-                Role: {staffUser.role}
+                {staffUser.role}
               </p>
             </div>
             <Link
@@ -851,45 +886,57 @@ export function AdminPanelClient() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 md:p-8 overflow-x-hidden">
-        <div className="mx-auto max-w-6xl flex flex-col gap-6">
-          {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant pb-4">
-            <div>
-              <h1 className="font-headline text-[26px] md:text-[32px] text-on-surface capitalize">
-                {activeTab === 'homepage' ? 'Homepage Management' : activeTab}
-              </h1>
-              <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
-                {loadingData
-                  ? 'Loading store records...'
-                  : `${products.length} products · ${orders.length} orders · ${customers.length} customers`}
-              </p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => void fetchAdminData()}
-                disabled={loadingData}
-                className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full border border-outline-variant bg-surface px-4 py-2 font-label text-[12px] font-semibold text-on-surface hover:border-primary transition-colors disabled:opacity-60"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{loadingData ? 'Syncing...' : 'Refresh'}</span>
-              </button>
-              {activeTab === 'products' && (
+      <main className="flex-1 p-4 md:p-7 overflow-x-hidden print:p-0">
+        <div className="mx-auto max-w-6xl flex flex-col gap-5 print:max-w-none print:gap-0">
+          {/* Header (hidden when viewing individual order details or printing) */}
+          {!(activeTab === 'orders' && selectedOrder) && (
+            <div className="print:hidden flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant pb-4">
+              <div>
+                <h1 className="font-headline text-[24px] md:text-[28px] text-on-surface capitalize leading-tight">
+                  {activeTab === 'homepage'
+                    ? 'Homepage Management'
+                    : activeTab === 'orders'
+                    ? 'Orders Management'
+                    : activeTab === 'payments'
+                    ? 'Payment Methods & Ledger'
+                    : activeTab === 'settings'
+                    ? 'Store Settings'
+                    : activeTab}
+                </h1>
+                <p className="font-body text-[13px] text-on-surface-variant tabular-nums mt-0.5">
+                  {loadingData
+                    ? 'Loading store records...'
+                    : `${products.length} products · ${orders.length} orders · ${customers.length} customers`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={openNewProductModal}
-                  className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-primary px-5 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
+                  onClick={() => void fetchAdminData()}
+                  disabled={loadingData}
+                  className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-outline-variant bg-surface px-3.5 py-2 font-label text-[12px] font-semibold text-on-surface hover:border-primary transition-colors disabled:opacity-60"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Add Product</span>
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${
+                      loadingData ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{loadingData ? 'Syncing...' : 'Refresh'}</span>
                 </button>
-              )}
+                {activeTab === 'products' && (
+                  <button
+                    type="button"
+                    onClick={openNewProductModal}
+                    className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-md bg-primary px-4 py-2 font-label text-[12px] font-semibold text-on-primary hover:bg-primary-container"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>Add Product</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {dataError && !loadingData && (
             <div
@@ -992,7 +1039,10 @@ export function AdminPanelClient() {
                           {orders.slice(0, 6).map((ord) => (
                             <tr
                               key={ord.id}
-                              onClick={() => setSelectedOrder(ord)}
+                              onClick={() => {
+                                setSelectedOrder(ord);
+                                setActiveTab('orders');
+                              }}
                               className="cursor-pointer hover:bg-surface-container-low transition-colors"
                             >
                               <td className="py-2.5 pr-4 font-mono text-[12px] font-semibold text-primary">
@@ -1002,7 +1052,7 @@ export function AdminPanelClient() {
                                 {ord.customerName}
                               </td>
                               <td className="py-2.5 pr-4 text-on-surface-variant">
-                                {ord.paymentMethod} ·{' '}
+                                {formatPaymentMethodShort(ord.paymentMethod)} ·{' '}
                                 <span
                                   className={`font-medium ${getPaymentStatusTone(
                                     ord.paymentStatus
@@ -1302,15 +1352,34 @@ export function AdminPanelClient() {
               </div>
             ))}
 
-          {/* ORDERS */}
+          {/* ORDERS MANAGEMENT & FULL ORDER DETAILS */}
           {activeTab === 'orders' &&
-            (loadingData ? (
+            (selectedOrder ? (
+              <>
+                <AdminOrderDetailsView
+                  order={selectedOrder}
+                  settings={settings}
+                  updating={updatingOrderNumber === selectedOrder.orderNumber}
+                  onBack={() => setSelectedOrder(null)}
+                  onUpdate={(orderNumber, updates) =>
+                    void handleUpdateOrder(orderNumber, updates)
+                  }
+                />
+                {settings && (
+                  <OrderInvoicePrint
+                    order={selectedOrder}
+                    settings={settings}
+                    mode="staff"
+                  />
+                )}
+              </>
+            ) : loadingData ? (
               <OrdersSkeleton />
             ) : (
               <div className="flex flex-col gap-5">
                 {/* Summary Strip */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                  <div className="rounded-md border border-outline-variant bg-surface p-4 flex flex-col gap-1">
                     <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                       Total Orders
                     </span>
@@ -1318,7 +1387,7 @@ export function AdminPanelClient() {
                       {orderStatusCounts.All}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                  <div className="rounded-md border border-outline-variant bg-surface p-4 flex flex-col gap-1">
                     <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                       Awaiting Action
                     </span>
@@ -1326,7 +1395,7 @@ export function AdminPanelClient() {
                       {orderStatusCounts.Pending + orderStatusCounts.Processing}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                  <div className="rounded-md border border-outline-variant bg-surface p-4 flex flex-col gap-1">
                     <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                       Completed
                     </span>
@@ -1334,7 +1403,7 @@ export function AdminPanelClient() {
                       {orderStatusCounts.Delivered}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                  <div className="rounded-md border border-outline-variant bg-surface p-4 flex flex-col gap-1">
                     <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
                       Active Revenue
                     </span>
@@ -1344,26 +1413,45 @@ export function AdminPanelClient() {
                   </div>
                 </div>
 
-                {/* Search & Status Filter */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="relative w-full lg:max-w-sm">
-                    <Search
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="search"
-                      value={orderSearch}
-                      onChange={(e) => setOrderSearch(e.target.value)}
-                      placeholder="Search order #, name, phone, or city..."
-                      className="w-full rounded-[10px] border border-outline-variant bg-surface pl-10 pr-4 py-2 font-body text-[13px] focus:border-primary focus:outline-none"
-                    />
+                {/* Search, Payment Filter & Status Tabs */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1 max-w-md">
+                      <Search
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                        placeholder="Search order #, name, phone, city, or reference ID..."
+                        className="w-full rounded-md border border-outline-variant bg-surface pl-10 pr-4 py-2 font-body text-[13px] focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                    <select
+                      aria-label="Filter by payment method"
+                      value={orderPaymentFilter}
+                      onChange={(e) =>
+                        setOrderPaymentFilter(
+                          e.target.value as 'All' | PaymentMethod
+                        )
+                      }
+                      className="rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-[13px] text-on-surface focus:border-primary focus:outline-none sm:w-52"
+                    >
+                      <option value="All">All Payment Methods</option>
+                      <option value="COD">Cash on Delivery</option>
+                      <option value="Easypaisa">Easypaisa</option>
+                      <option value="JazzCash">JazzCash</option>
+                      <option value="BankTransfer">Bank Transfer</option>
+                      <option value="SafePay">Card (SafePay)</option>
+                    </select>
                   </div>
 
                   <div
                     role="tablist"
                     aria-label="Filter orders by status"
-                    className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+                    className="flex items-center gap-1.5 overflow-x-auto pb-1"
                   >
                     {(
                       [
@@ -1396,8 +1484,8 @@ export function AdminPanelClient() {
                   </div>
                 </div>
 
-                {/* Orders Table */}
-                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                {/* Standard Aligned Orders Table */}
+                <div className="rounded-md border border-outline-variant bg-surface overflow-x-auto">
                   {filteredOrders.length === 0 ? (
                     <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
                       <p className="font-title text-[15px] font-semibold text-on-surface">
@@ -1408,7 +1496,7 @@ export function AdminPanelClient() {
                       <p className="font-body text-[13px] text-on-surface-variant">
                         {orders.length === 0
                           ? 'Customer orders placed through checkout will appear here.'
-                          : 'Try clearing your search or selecting a different status tab.'}
+                          : 'Try clearing your search or selecting a different filter.'}
                       </p>
                       {orders.length > 0 && (
                         <button
@@ -1416,6 +1504,7 @@ export function AdminPanelClient() {
                           onClick={() => {
                             setOrderSearch('');
                             setOrderStatusFilter('All');
+                            setOrderPaymentFilter('All');
                           }}
                           className="mt-1 cursor-pointer font-label text-[12px] font-semibold text-primary hover:underline"
                         >
@@ -1424,29 +1513,29 @@ export function AdminPanelClient() {
                       )}
                     </div>
                   ) : (
-                    <table className="w-full min-w-[820px] text-left font-body text-[13px]">
+                    <table className="w-full min-w-[880px] border-collapse text-left font-body text-[13px]">
                       <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
                         <tr>
-                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Order
                           </th>
-                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Customer
                           </th>
-                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Items
                           </th>
-                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Payment
                           </th>
-                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Fulfillment
                           </th>
-                          <th className="p-3.5 text-right font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 text-right font-label text-[11px] font-semibold uppercase tracking-wider">
                             Total
                           </th>
-                          <th className="p-3.5 text-right font-label text-[11px] uppercase tracking-wider">
-                            Details
+                          <th className="px-4 py-3 text-right font-label text-[11px] font-semibold uppercase tracking-wider">
+                            Action
                           </th>
                         </tr>
                       </thead>
@@ -1458,17 +1547,18 @@ export function AdminPanelClient() {
                             (sum, it) => sum + it.quantity,
                             0
                           );
-                          const firstItem = ord.items[0];
+                          const ref =
+                            ord.paymentReference || ord.safepayTracker || '';
                           return (
                             <tr
                               key={ord.id}
                               className="hover:bg-surface-container-low/60 transition-colors"
                             >
-                              <td className="p-3.5 align-middle">
+                              <td className="px-4 py-3 align-middle whitespace-nowrap">
                                 <button
                                   type="button"
                                   onClick={() => setSelectedOrder(ord)}
-                                  className="cursor-pointer font-mono text-[13px] font-semibold text-primary hover:underline"
+                                  className="cursor-pointer font-mono text-[13px] font-semibold text-primary hover:underline tabular-nums"
                                 >
                                   #{ord.orderNumber}
                                 </button>
@@ -1483,7 +1573,7 @@ export function AdminPanelClient() {
                                   )}
                                 </span>
                               </td>
-                              <td className="p-3.5 align-middle">
+                              <td className="px-4 py-3 align-middle">
                                 <p className="font-semibold text-on-surface">
                                   {ord.customerName}
                                 </p>
@@ -1491,50 +1581,25 @@ export function AdminPanelClient() {
                                   {ord.city} · {ord.customerPhone}
                                 </p>
                               </td>
-                              <td className="p-3.5 align-middle">
-                                <div className="flex items-center gap-2.5">
-                                  {firstItem && (
-                                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-sm border border-outline-variant bg-surface-container-low">
-                                      <Image
-                                        src={
-                                          firstItem.image ||
-                                          PRODUCT_IMAGES.ceramicMug
-                                        }
-                                        alt={firstItem.name}
-                                        fill
-                                        sizes="36px"
-                                        loading="lazy"
-                                        className="object-cover"
-                                        referrerPolicy="no-referrer"
-                                      />
-                                    </div>
-                                  )}
-                                  <div className="min-w-0">
-                                    <p className="truncate max-w-[160px] text-[12px] font-medium text-on-surface">
-                                      {firstItem?.name || 'Order items'}
-                                    </p>
-                                    <p className="text-[11px] text-on-surface-variant tabular-nums">
-                                      {totalUnits}{' '}
-                                      {totalUnits === 1 ? 'unit' : 'units'}
-                                      {ord.items.length > 1
-                                        ? ` · +${ord.items.length - 1} more`
-                                        : ''}
-                                    </p>
-                                  </div>
-                                </div>
+                              <td className="px-4 py-3 align-middle whitespace-nowrap">
+                                <span className="font-medium text-on-surface tabular-nums">
+                                  {totalUnits}{' '}
+                                  {totalUnits === 1 ? 'item' : 'items'}
+                                </span>
+                                <span className="block max-w-[160px] truncate text-[11px] text-on-surface-variant">
+                                  {ord.items[0]?.name || ''}
+                                </span>
                               </td>
-                              <td className="p-3.5 align-middle">
+                              <td className="px-4 py-3 align-middle">
                                 <div className="flex flex-col gap-1">
-                                  <span className="text-[11px] font-medium text-on-surface-variant">
-                                    {ord.paymentMethod} ·{' '}
-                                    <span
-                                      className={`font-semibold ${getPaymentStatusTone(
-                                        ord.paymentStatus
-                                      )}`}
-                                    >
-                                      {ord.paymentStatus}
-                                    </span>
+                                  <span className="text-[12px] font-semibold text-on-surface whitespace-nowrap">
+                                    {formatPaymentMethodShort(ord.paymentMethod)}
                                   </span>
+                                  {ref && (
+                                    <span className="font-mono text-[10px] text-on-surface-variant max-w-[150px] truncate">
+                                      Ref: {ref}
+                                    </span>
+                                  )}
                                   <select
                                     aria-label={`Payment status for order ${ord.orderNumber}`}
                                     value={ord.paymentStatus}
@@ -1545,7 +1610,9 @@ export function AdminPanelClient() {
                                           .value as PaymentStatus,
                                       })
                                     }
-                                    className="w-fit rounded-md border border-outline-variant bg-surface px-2 py-1 text-[12px] focus:border-primary focus:outline-none disabled:opacity-60"
+                                    className={`w-fit rounded-md border border-outline-variant bg-surface px-2 py-0.5 text-[11px] font-semibold focus:border-primary focus:outline-none disabled:opacity-60 ${getPaymentStatusTone(
+                                      ord.paymentStatus
+                                    )}`}
                                   >
                                     <option value="Pending">Pending</option>
                                     <option value="Paid">Paid</option>
@@ -1554,7 +1621,7 @@ export function AdminPanelClient() {
                                   </select>
                                 </div>
                               </td>
-                              <td className="p-3.5 align-middle">
+                              <td className="px-4 py-3 align-middle">
                                 <div className="flex items-center gap-2">
                                   <select
                                     aria-label={`Fulfillment status for order ${ord.orderNumber}`}
@@ -1566,7 +1633,7 @@ export function AdminPanelClient() {
                                           .value as OrderStatus,
                                       })
                                     }
-                                    className={`rounded-md border border-outline-variant bg-surface px-2 py-1 text-[12px] font-semibold focus:border-primary focus:outline-none disabled:opacity-60 ${getOrderStatusTone(
+                                    className={`rounded-md border border-outline-variant bg-surface px-2.5 py-1 text-[12px] font-semibold focus:border-primary focus:outline-none disabled:opacity-60 ${getOrderStatusTone(
                                       ord.orderStatus
                                     )}`}
                                   >
@@ -1588,10 +1655,10 @@ export function AdminPanelClient() {
                                   )}
                                 </div>
                               </td>
-                              <td className="p-3.5 align-middle text-right font-semibold text-on-surface tabular-nums whitespace-nowrap">
+                              <td className="px-4 py-3 align-middle text-right font-semibold text-on-surface tabular-nums whitespace-nowrap">
                                 {formatRs(ord.total)}
                               </td>
-                              <td className="p-3.5 align-middle text-right">
+                              <td className="px-4 py-3 align-middle text-right whitespace-nowrap">
                                 <button
                                   type="button"
                                   onClick={() => setSelectedOrder(ord)}
@@ -1708,7 +1775,7 @@ export function AdminPanelClient() {
               </div>
             ))}
 
-          {/* PAYMENTS */}
+          {/* PAYMENTS & ADVANCE PAYMENT ACCOUNTS */}
           {activeTab === 'payments' &&
             (loadingData || !settings ? (
               <PaymentsSkeleton />
@@ -1717,86 +1784,371 @@ export function AdminPanelClient() {
                 {!isAdminRole && (
                   <p className="rounded-md bg-sale-tint px-4 py-3 font-body text-[13px] text-on-sale-tint">
                     Manager role can inspect payment records, while Admin role
-                    is required to toggle payment gateways.
+                    is required to change payment settings or account details.
                   </p>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-title text-[16px] font-semibold">
-                        Cash on Delivery (COD)
-                      </h3>
-                      <p className="font-body text-[13px] text-on-surface-variant">
-                        Collect cash upon parcel delivery nationwide.
-                      </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleSaveSettings({
+                      codEnabled: settings.codEnabled,
+                      safepayEnabled: settings.safepayEnabled,
+                      easypaisaEnabled: settings.easypaisaEnabled,
+                      easypaisaAccountTitle: settings.easypaisaAccountTitle,
+                      easypaisaAccountNumber: settings.easypaisaAccountNumber,
+                      jazzcashEnabled: settings.jazzcashEnabled,
+                      jazzcashAccountTitle: settings.jazzcashAccountTitle,
+                      jazzcashAccountNumber: settings.jazzcashAccountNumber,
+                      bankTransferEnabled: settings.bankTransferEnabled,
+                      bankName: settings.bankName,
+                      bankAccountTitle: settings.bankAccountTitle,
+                      bankAccountNumber: settings.bankAccountNumber,
+                      bankIban: settings.bankIban,
+                    });
+                  }}
+                  className="flex flex-col gap-4"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-md border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
+                      <div>
+                        <h3 className="font-title text-[15px] font-semibold">
+                          Cash on Delivery (COD)
+                        </h3>
+                        <p className="font-body text-[12px] text-on-surface-variant">
+                          Collect cash upon parcel delivery nationwide.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!isAdminRole || savingSettings}
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            codEnabled: !settings.codEnabled,
+                          })
+                        }
+                        className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3.5 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
+                          settings.codEnabled
+                            ? 'bg-success text-on-success'
+                            : 'bg-surface-container-high text-on-surface-variant'
+                        }`}
+                      >
+                        {settings.codEnabled ? 'Enabled' : 'Disabled'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      disabled={!isAdminRole || savingSettings}
-                      onClick={() =>
-                        handleSaveSettings({ codEnabled: !settings.codEnabled })
-                      }
-                      className={`cursor-pointer whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
-                        settings.codEnabled
-                          ? 'bg-success text-on-success'
-                          : 'bg-surface-container-high text-on-surface-variant'
-                      }`}
-                    >
-                      {settings.codEnabled ? 'Enabled' : 'Disabled'}
-                    </button>
+
+                    <div className="rounded-md border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
+                      <div>
+                        <h3 className="font-title text-[15px] font-semibold">
+                          Card Payment (SafePay · {settings.safepayMode})
+                        </h3>
+                        <p className="font-body text-[12px] text-on-surface-variant">
+                          Online card payments through verified SafePay gateway.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!isAdminRole || savingSettings}
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            safepayEnabled: !settings.safepayEnabled,
+                          })
+                        }
+                        className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3.5 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
+                          settings.safepayEnabled
+                            ? 'bg-success text-on-success'
+                            : 'bg-surface-container-high text-on-surface-variant'
+                        }`}
+                      >
+                        {settings.safepayEnabled ? 'Enabled' : 'Disabled'}
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-title text-[16px] font-semibold">
-                        SafePay Gateway ({settings.safepayMode})
-                      </h3>
-                      <p className="font-body text-[13px] text-on-surface-variant">
-                        Online card payments with HMAC verification.
+                  {/* Manual Advance Payment Accounts */}
+                  <div className="rounded-md border border-outline-variant bg-surface p-5 flex flex-col gap-5">
+                    <div className="border-b border-outline-variant pb-3">
+                      <h2 className="font-title text-[15px] font-semibold text-on-surface">
+                        Advance Payment Accounts
+                      </h2>
+                      <p className="font-body text-[12px] text-on-surface-variant">
+                        These account details appear to customers on checkout
+                        when they choose Easypaisa, JazzCash, or Bank Transfer.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={!isAdminRole || savingSettings}
-                      onClick={() =>
-                        handleSaveSettings({
-                          safepayEnabled: !settings.safepayEnabled,
-                        })
-                      }
-                      className={`cursor-pointer whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
-                        settings.safepayEnabled
-                          ? 'bg-success text-on-success'
-                          : 'bg-surface-container-high text-on-surface-variant'
-                      }`}
-                    >
-                      {settings.safepayEnabled ? 'Enabled' : 'Disabled'}
-                    </button>
-                  </div>
-                </div>
 
-                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                    {/* Easypaisa */}
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <h3 className="font-title text-[14px] font-semibold">
+                          Easypaisa
+                        </h3>
+                        <button
+                          type="button"
+                          disabled={!isAdminRole}
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              easypaisaEnabled: !settings.easypaisaEnabled,
+                            })
+                          }
+                          className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3 py-1 font-label text-[11px] font-semibold disabled:opacity-50 ${
+                            settings.easypaisaEnabled
+                              ? 'bg-success text-on-success'
+                              : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                        >
+                          {settings.easypaisaEnabled ? 'Enabled' : 'Disabled'}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Account Title
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.easypaisaAccountTitle}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                easypaisaAccountTitle: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Easypaisa Number
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.easypaisaAccountNumber}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                easypaisaAccountNumber: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 font-mono text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <hr className="border-outline-variant" />
+
+                    {/* JazzCash */}
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <h3 className="font-title text-[14px] font-semibold">
+                          JazzCash
+                        </h3>
+                        <button
+                          type="button"
+                          disabled={!isAdminRole}
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              jazzcashEnabled: !settings.jazzcashEnabled,
+                            })
+                          }
+                          className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3 py-1 font-label text-[11px] font-semibold disabled:opacity-50 ${
+                            settings.jazzcashEnabled
+                              ? 'bg-success text-on-success'
+                              : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                        >
+                          {settings.jazzcashEnabled ? 'Enabled' : 'Disabled'}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Account Title
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.jazzcashAccountTitle}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                jazzcashAccountTitle: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            JazzCash Number
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.jazzcashAccountNumber}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                jazzcashAccountNumber: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 font-mono text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <hr className="border-outline-variant" />
+
+                    {/* Bank Transfer */}
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-4">
+                        <h3 className="font-title text-[14px] font-semibold">
+                          Bank Transfer
+                        </h3>
+                        <button
+                          type="button"
+                          disabled={!isAdminRole}
+                          onClick={() =>
+                            setSettings({
+                              ...settings,
+                              bankTransferEnabled: !settings.bankTransferEnabled,
+                            })
+                          }
+                          className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-3 py-1 font-label text-[11px] font-semibold disabled:opacity-50 ${
+                            settings.bankTransferEnabled
+                              ? 'bg-success text-on-success'
+                              : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                        >
+                          {settings.bankTransferEnabled
+                            ? 'Enabled'
+                            : 'Disabled'}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Bank Name
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.bankName}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                bankName: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Account Title
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.bankAccountTitle}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                bankAccountTitle: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            Account Number
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.bankAccountNumber}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                bankAccountNumber: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 font-mono text-[13px] disabled:opacity-60"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="font-label text-[11px] font-semibold text-on-surface-variant">
+                            IBAN
+                          </span>
+                          <input
+                            type="text"
+                            disabled={!isAdminRole}
+                            value={settings.bankIban}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                bankIban: e.target.value,
+                              })
+                            }
+                            className="rounded-md border border-outline-variant px-3 py-2 font-mono text-[12px] disabled:opacity-60"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {isAdminRole && (
+                      <div className="pt-2 border-t border-outline-variant">
+                        <button
+                          type="submit"
+                          disabled={savingSettings}
+                          className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container disabled:opacity-60"
+                        >
+                          {savingSettings && (
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                          )}
+                          <span>
+                            {savingSettings
+                              ? 'Saving...'
+                              : 'Save Payment Settings'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </form>
+
+                {/* Payment Ledger Table */}
+                <div className="rounded-md border border-outline-variant bg-surface overflow-x-auto">
                   {orders.length === 0 ? (
                     <p className="py-10 text-center font-body text-[13px] text-on-surface-variant">
                       No payment transactions recorded yet.
                     </p>
                   ) : (
-                    <table className="w-full min-w-[560px] text-left font-body text-[13px]">
+                    <table className="w-full min-w-[620px] border-collapse text-left font-body text-[13px]">
                       <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
                         <tr>
-                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Order
                           </th>
-                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Method
                           </th>
-                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
-                            Tracker
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
+                            Reference / Tracker
                           </th>
-                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 font-label text-[11px] font-semibold uppercase tracking-wider">
                             Status
                           </th>
-                          <th className="p-3 text-right font-label text-[11px] uppercase tracking-wider">
+                          <th className="px-4 py-3 text-right font-label text-[11px] font-semibold uppercase tracking-wider">
                             Amount
                           </th>
                         </tr>
@@ -1805,24 +2157,33 @@ export function AdminPanelClient() {
                         {orders.map((o) => (
                           <tr
                             key={o.id}
-                            onClick={() => setSelectedOrder(o)}
+                            onClick={() => {
+                              setSelectedOrder(o);
+                              setActiveTab('orders');
+                            }}
                             className="cursor-pointer hover:bg-surface-container-low/60 transition-colors"
                           >
-                            <td className="p-3 font-mono text-[12px] font-semibold text-primary">
+                            <td className="px-4 py-3 font-mono text-[12px] font-semibold text-primary">
                               #{o.orderNumber}
                             </td>
-                            <td className="p-3">{o.paymentMethod}</td>
-                            <td className="p-3 font-mono text-[11px] text-on-surface-variant">
-                              {o.safepayTracker || 'COD-Handover'}
+                            <td className="px-4 py-3">
+                              {formatPaymentMethod(o.paymentMethod)}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-[11px] text-on-surface-variant">
+                              {o.paymentReference ||
+                                o.safepayTracker ||
+                                (o.paymentMethod === 'COD'
+                                  ? 'Cash on Delivery'
+                                  : '—')}
                             </td>
                             <td
-                              className={`p-3 font-semibold ${getPaymentStatusTone(
+                              className={`px-4 py-3 font-semibold ${getPaymentStatusTone(
                                 o.paymentStatus
                               )}`}
                             >
                               {o.paymentStatus}
                             </td>
-                            <td className="p-3 text-right font-semibold tabular-nums">
+                            <td className="px-4 py-3 text-right font-semibold tabular-nums">
                               {formatRs(o.total)}
                             </td>
                           </tr>
@@ -2432,18 +2793,6 @@ export function AdminPanelClient() {
           </div>
         </div>
       )}
-
-      <AdminOrderDetailsDrawer
-        order={selectedOrder}
-        updating={
-          Boolean(selectedOrder) &&
-          updatingOrderNumber === selectedOrder?.orderNumber
-        }
-        onClose={() => setSelectedOrder(null)}
-        onUpdate={(orderNumber, updates) =>
-          void handleUpdateOrder(orderNumber, updates)
-        }
-      />
     </div>
   );
 }

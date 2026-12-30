@@ -1,17 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  LuCheck as Check,
+  LuCopy as Copy,
   LuCreditCard as CreditCard,
+  LuLandmark as Landmark,
   LuLock as Lock,
   LuShieldCheck as ShieldCheck,
+  LuSmartphone as Smartphone,
   LuTruck as Truck,
+  LuWallet as Wallet,
 } from 'react-icons/lu';
 import { useStore } from '@/components/StoreProvider';
-import { formatRs } from '@/lib/seed-data';
+import {
+  formatPaymentMethod,
+  formatRs,
+  isManualAdvancePayment,
+} from '@/lib/seed-data';
 import type { PaymentMethod } from '@/lib/types';
 
 interface PendingSafepay {
@@ -22,13 +31,62 @@ interface PendingSafepay {
   checkoutUrl: string | null;
 }
 
+type PaymentCategory = 'COD' | 'Advance';
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, cartSubtotal, clearCart, settings } = useStore();
 
-  const defaultMethod: PaymentMethod = settings.codEnabled
+  const advanceOptions = useMemo(() => {
+    const opts: {
+      id: PaymentMethod;
+      label: string;
+      subtitle: string;
+      icon: React.ReactNode;
+    }[] = [];
+    if (settings.easypaisaEnabled) {
+      opts.push({
+        id: 'Easypaisa',
+        label: 'Easypaisa',
+        subtitle: 'Send to our Easypaisa account',
+        icon: <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />,
+      });
+    }
+    if (settings.jazzcashEnabled) {
+      opts.push({
+        id: 'JazzCash',
+        label: 'JazzCash',
+        subtitle: 'Send to our JazzCash wallet',
+        icon: <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />,
+      });
+    }
+    if (settings.bankTransferEnabled) {
+      opts.push({
+        id: 'BankTransfer',
+        label: 'Bank Transfer',
+        subtitle: 'Direct bank / IBAN transfer',
+        icon: <Landmark className="h-4 w-4 shrink-0" aria-hidden="true" />,
+      });
+    }
+    if (settings.safepayEnabled) {
+      opts.push({
+        id: 'SafePay',
+        label: 'Card Payment (SafePay)',
+        subtitle: 'Debit / credit card via SafePay',
+        icon: <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />,
+      });
+    }
+    return opts;
+  }, [
+    settings.easypaisaEnabled,
+    settings.jazzcashEnabled,
+    settings.bankTransferEnabled,
+    settings.safepayEnabled,
+  ]);
+
+  const initialMethod: PaymentMethod = settings.codEnabled
     ? 'COD'
-    : 'SafePay';
+    : advanceOptions[0]?.id || 'COD';
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -38,18 +96,36 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>(defaultMethod);
+    useState<PaymentMethod>(initialMethod);
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentSender, setPaymentSender] = useState('');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [pendingSafepay, setPendingSafepay] =
     useState<PendingSafepay | null>(null);
   const [verifyingSafepay, setVerifyingSafepay] = useState(false);
 
+  const selectedCategory: PaymentCategory =
+    paymentMethod === 'COD' ? 'COD' : 'Advance';
+  const isManualAdvance = isManualAdvancePayment(paymentMethod);
+  const anyPaymentEnabled = settings.codEnabled || advanceOptions.length > 0;
+
   const deliveryFee =
     cartSubtotal === 0 || cartSubtotal >= settings.freeDeliveryThreshold
       ? 0
       : settings.deliveryFee;
   const total = cartSubtotal + deliveryFee;
+
+  const copyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const rememberOrderNumber = (orderNumber: string) => {
     try {
@@ -68,9 +144,27 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleSelectCategory = (cat: PaymentCategory) => {
+    setError('');
+    if (cat === 'COD') {
+      setPaymentMethod('COD');
+      return;
+    }
+    if (paymentMethod === 'COD' && advanceOptions.length > 0) {
+      setPaymentMethod(advanceOptions[0].id);
+    }
+  };
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+
+    if (isManualAdvance && paymentReference.trim().length < 4) {
+      setError(
+        `Please enter your ${formatPaymentMethod(paymentMethod)} transaction ID or reference number.`
+      );
+      return;
+    }
 
     setSubmitting(true);
     setError('');
@@ -87,6 +181,8 @@ export default function CheckoutPage() {
           postalCode: postalCode.trim(),
           notes: notes.trim(),
           paymentMethod,
+          paymentReference: isManualAdvance ? paymentReference.trim() : '',
+          paymentSender: isManualAdvance ? paymentSender.trim() : '',
           items: cart.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
@@ -176,6 +272,14 @@ export default function CheckoutPage() {
       </section>
     );
   }
+
+  const submitLabel = submitting
+    ? 'Processing Order...'
+    : paymentMethod === 'SafePay'
+    ? `Continue to SafePay (${formatRs(total)})`
+    : paymentMethod === 'COD'
+    ? `Place COD Order (${formatRs(total)})`
+    : `Place Order via ${formatPaymentMethod(paymentMethod)} (${formatRs(total)})`;
 
   return (
     <>
@@ -308,57 +412,328 @@ export default function CheckoutPage() {
             </label>
           </div>
 
-          {/* Payment Method */}
+          {/* Payment Method: COD or Advance Payment */}
           <div className="rounded-lg border border-outline-variant bg-surface p-5 md:p-6 flex flex-col gap-4">
             <h2 className="font-headline text-[22px] text-on-surface">
               3. Payment Method
             </h2>
 
+            {!anyPaymentEnabled && (
+              <p className="rounded-md bg-sale-tint px-4 py-3 font-body text-[13px] text-on-sale-tint">
+                All payment methods are currently unavailable. Please contact
+                support on WhatsApp to place your order.
+              </p>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {settings.codEnabled && (
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('COD')}
+                  onClick={() => handleSelectCategory('COD')}
+                  aria-pressed={selectedCategory === 'COD'}
                   className={`flex cursor-pointer items-start gap-3 rounded-md border p-4 text-left transition-colors ${
-                    paymentMethod === 'COD'
+                    selectedCategory === 'COD'
                       ? 'border-primary bg-cream-surface'
                       : 'border-outline-variant bg-surface hover:border-primary'
                   }`}
                 >
-                  <Truck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <Truck
+                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="font-title text-[15px] font-semibold text-on-surface">
                       Cash on Delivery (COD)
                     </p>
                     <p className="font-body text-[12px] text-on-surface-variant">
-                      Pay in cash at your doorstep upon delivery.
+                      Pay in cash when your parcel arrives.
                     </p>
                   </div>
                 </button>
               )}
 
-              {settings.safepayEnabled && (
+              {advanceOptions.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('SafePay')}
+                  onClick={() => handleSelectCategory('Advance')}
+                  aria-pressed={selectedCategory === 'Advance'}
                   className={`flex cursor-pointer items-start gap-3 rounded-md border p-4 text-left transition-colors ${
-                    paymentMethod === 'SafePay'
+                    selectedCategory === 'Advance'
                       ? 'border-primary bg-cream-surface'
                       : 'border-outline-variant bg-surface hover:border-primary'
                   }`}
                 >
-                  <CreditCard className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <Wallet
+                    className="h-5 w-5 text-primary shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="font-title text-[15px] font-semibold text-on-surface">
-                      SafePay Online Checkout
+                      Advance Payment
                     </p>
                     <p className="font-body text-[12px] text-on-surface-variant">
-                      Debit/credit card via verified SafePay gateway.
+                      Easypaisa, JazzCash, Bank Transfer, or Card.
                     </p>
                   </div>
                 </button>
               )}
             </div>
+
+            {/* Advance Payment Options */}
+            {selectedCategory === 'Advance' && advanceOptions.length > 0 && (
+              <div className="border-t border-outline-variant pt-4 flex flex-col gap-4">
+                <p className="font-label text-[12px] font-semibold text-on-surface">
+                  Select an advance payment option
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {advanceOptions.map((opt) => {
+                    const active = paymentMethod === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setPaymentMethod(opt.id);
+                          setError('');
+                        }}
+                        aria-pressed={active}
+                        className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-left transition-colors ${
+                          active
+                            ? 'border-primary bg-surface-container-low text-on-surface'
+                            : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-on-surface'
+                        }`}
+                      >
+                        <span
+                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                            active
+                              ? 'border-primary bg-primary'
+                              : 'border-outline'
+                          }`}
+                        >
+                          {active && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-on-primary" />
+                          )}
+                        </span>
+                        <span
+                          className={
+                            active ? 'text-primary' : 'text-on-surface-variant'
+                          }
+                        >
+                          {opt.icon}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-title text-[13px] font-semibold text-on-surface">
+                            {opt.label}
+                          </p>
+                          <p className="font-body text-[11px] text-on-surface-variant truncate">
+                            {opt.subtitle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Manual Advance Transfer Instructions + Reference Input */}
+                {isManualAdvance && (
+                  <div className="rounded-md border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-4">
+                    <div className="flex flex-col gap-2">
+                      <p className="font-title text-[14px] font-semibold text-on-surface">
+                        Transfer {formatRs(total)} to our{' '}
+                        {formatPaymentMethod(paymentMethod)} account
+                      </p>
+
+                      {paymentMethod === 'Easypaisa' && (
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] pt-1">
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Account Title
+                            </dt>
+                            <dd className="font-semibold text-on-surface">
+                              {settings.easypaisaAccountTitle}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Easypaisa Number
+                            </dt>
+                            <dd className="flex items-center gap-2 font-mono font-semibold text-on-surface tabular-nums">
+                              <span>{settings.easypaisaAccountNumber}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyText(
+                                    'ep',
+                                    settings.easypaisaAccountNumber
+                                  )
+                                }
+                                aria-label="Copy Easypaisa number"
+                                className="cursor-pointer text-primary hover:text-primary-container"
+                              >
+                                {copiedKey === 'ep' ? (
+                                  <Check className="h-3.5 w-3.5 text-success" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </dd>
+                          </div>
+                        </dl>
+                      )}
+
+                      {paymentMethod === 'JazzCash' && (
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] pt-1">
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Account Title
+                            </dt>
+                            <dd className="font-semibold text-on-surface">
+                              {settings.jazzcashAccountTitle}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              JazzCash Number
+                            </dt>
+                            <dd className="flex items-center gap-2 font-mono font-semibold text-on-surface tabular-nums">
+                              <span>{settings.jazzcashAccountNumber}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyText(
+                                    'jc',
+                                    settings.jazzcashAccountNumber
+                                  )
+                                }
+                                aria-label="Copy JazzCash number"
+                                className="cursor-pointer text-primary hover:text-primary-container"
+                              >
+                                {copiedKey === 'jc' ? (
+                                  <Check className="h-3.5 w-3.5 text-success" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </dd>
+                          </div>
+                        </dl>
+                      )}
+
+                      {paymentMethod === 'BankTransfer' && (
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px] pt-1">
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Bank Name
+                            </dt>
+                            <dd className="font-semibold text-on-surface">
+                              {settings.bankName}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Account Title
+                            </dt>
+                            <dd className="font-semibold text-on-surface">
+                              {settings.bankAccountTitle}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              Account Number
+                            </dt>
+                            <dd className="flex items-center gap-2 font-mono font-semibold text-on-surface tabular-nums">
+                              <span>{settings.bankAccountNumber}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyText(
+                                    'bankAcc',
+                                    settings.bankAccountNumber
+                                  )
+                                }
+                                aria-label="Copy account number"
+                                className="cursor-pointer text-primary hover:text-primary-container"
+                              >
+                                {copiedKey === 'bankAcc' ? (
+                                  <Check className="h-3.5 w-3.5 text-success" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[11px] uppercase tracking-wider text-on-surface-variant">
+                              IBAN
+                            </dt>
+                            <dd className="flex items-center gap-2 font-mono text-[12px] font-semibold text-on-surface tabular-nums break-all">
+                              <span>{settings.bankIban}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyText('iban', settings.bankIban)
+                                }
+                                aria-label="Copy IBAN"
+                                className="cursor-pointer shrink-0 text-primary hover:text-primary-container"
+                              >
+                                {copiedKey === 'iban' ? (
+                                  <Check className="h-3.5 w-3.5 text-success" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </dd>
+                          </div>
+                        </dl>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-outline-variant pt-3.5">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-[12px] font-semibold text-on-surface">
+                          Transaction ID / Reference *
+                        </span>
+                        <input
+                          type="text"
+                          required={isManualAdvance}
+                          value={paymentReference}
+                          onChange={(e) => setPaymentReference(e.target.value)}
+                          placeholder="e.g. 29481028374"
+                          className="rounded-[10px] border border-outline-variant bg-surface px-3.5 py-2 font-mono text-[13px] focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-[12px] font-semibold text-on-surface">
+                          Sender Account / Mobile (optional)
+                        </span>
+                        <input
+                          type="text"
+                          value={paymentSender}
+                          onChange={(e) => setPaymentSender(e.target.value)}
+                          placeholder="Name or number sent from"
+                          className="rounded-[10px] border border-outline-variant bg-surface px-3.5 py-2 font-body text-[13px] focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      </label>
+                    </div>
+
+                    <p className="font-body text-[12px] text-on-surface-variant">
+                      Your order will be confirmed right away and dispatched
+                      once our team verifies your transaction reference.
+                    </p>
+                  </div>
+                )}
+
+                {paymentMethod === 'SafePay' && (
+                  <div className="rounded-md border border-outline-variant bg-surface-container-low px-4 py-3 font-body text-[13px] text-on-surface-variant">
+                    You will complete your debit or credit card payment securely
+                    through SafePay ({settings.safepayMode} mode) after clicking
+                    continue below.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {error && (
@@ -369,17 +744,11 @@ export default function CheckoutPage() {
 
           <button
             type="submit"
-            disabled={submitting || (!settings.codEnabled && !settings.safepayEnabled)}
+            disabled={submitting || !anyPaymentEnabled}
             className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-label text-[15px] font-semibold text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
           >
             <Lock className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {submitting
-                ? 'Processing Order...'
-                : paymentMethod === 'SafePay'
-                ? `Continue to SafePay (${formatRs(total)})`
-                : `Place COD Order (${formatRs(total)})`}
-            </span>
+            <span>{submitLabel}</span>
           </button>
         </form>
 
@@ -473,7 +842,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-[13px]">
                 <span className="text-on-surface-variant">Order Number</span>
                 <span className="font-mono font-semibold text-on-surface">
-                  {pendingSafepay.orderNumber}
+                  #{pendingSafepay.orderNumber}
                 </span>
               </div>
               <div className="flex justify-between text-[13px]">

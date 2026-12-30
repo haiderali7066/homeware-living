@@ -75,12 +75,18 @@ const OrderSchema = new Schema(
     subtotal: { type: Number, required: true, min: 0 },
     deliveryFee: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
-    paymentMethod: { type: String, enum: ['COD', 'SafePay'], required: true },
+    paymentMethod: {
+      type: String,
+      enum: ['COD', 'Easypaisa', 'JazzCash', 'BankTransfer', 'SafePay'],
+      required: true,
+    },
     paymentStatus: {
       type: String,
       enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
       default: 'Pending',
     },
+    paymentReference: { type: String, default: '' },
+    paymentSender: { type: String, default: '' },
     safepayTracker: { type: String },
     orderStatus: {
       type: String,
@@ -131,6 +137,17 @@ const StoreSettingsSchema = new Schema(
     codEnabled: { type: Boolean, default: true },
     safepayEnabled: { type: Boolean, default: true },
     safepayMode: { type: String, enum: ['sandbox', 'production'], default: 'sandbox' },
+    easypaisaEnabled: { type: Boolean, default: true },
+    easypaisaAccountTitle: { type: String, default: 'Homeware & Living' },
+    easypaisaAccountNumber: { type: String, default: '0300-1234567' },
+    jazzcashEnabled: { type: Boolean, default: true },
+    jazzcashAccountTitle: { type: String, default: 'Homeware & Living' },
+    jazzcashAccountNumber: { type: String, default: '0301-1234567' },
+    bankTransferEnabled: { type: Boolean, default: true },
+    bankName: { type: String, default: 'Meezan Bank' },
+    bankAccountTitle: { type: String, default: 'Homeware & Living' },
+    bankAccountNumber: { type: String, default: '0123-0104567890' },
+    bankIban: { type: String, default: 'PK36MEZN0001230104567890' },
   },
   { timestamps: true }
 );

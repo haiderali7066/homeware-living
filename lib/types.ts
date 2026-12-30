@@ -54,7 +54,12 @@ export type OrderStatus =
   | 'Delivered'
   | 'Cancelled';
 
-export type PaymentMethod = 'COD' | 'SafePay';
+export type PaymentMethod =
+  | 'COD'
+  | 'Easypaisa'
+  | 'JazzCash'
+  | 'BankTransfer'
+  | 'SafePay';
 
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
 
@@ -83,6 +88,8 @@ export interface Order {
   total: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paymentReference?: string;
+  paymentSender?: string;
   safepayTracker?: string;
   orderStatus: OrderStatus;
   createdAt: string;
@@ -113,6 +120,17 @@ export interface StoreSettings {
   codEnabled: boolean;
   safepayEnabled: boolean;
   safepayMode: 'sandbox' | 'production';
+  easypaisaEnabled: boolean;
+  easypaisaAccountTitle: string;
+  easypaisaAccountNumber: string;
+  jazzcashEnabled: boolean;
+  jazzcashAccountTitle: string;
+  jazzcashAccountNumber: string;
+  bankTransferEnabled: boolean;
+  bankName: string;
+  bankAccountTitle: string;
+  bankAccountNumber: string;
+  bankIban: string;
 }
 
 export interface CustomerSummary {

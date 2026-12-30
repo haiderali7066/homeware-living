@@ -67,25 +67,47 @@ export const CategoryInputSchema = z.object({
   order: z.number().int().min(0).max(100).default(0),
 });
 
-export const OrderCreateSchema = z.object({
-  customerName: z.string().trim().min(2).max(100),
-  customerEmail: z.string().trim().email().max(150),
-  customerPhone: z.string().trim().min(7).max(30),
-  address: z.string().trim().min(5).max(300),
-  city: z.string().trim().min(2).max(80),
-  postalCode: z.string().trim().min(3).max(20),
-  notes: z.string().trim().max(500).optional().default(''),
-  paymentMethod: z.enum(['COD', 'SafePay']),
-  items: z
-    .array(
-      z.object({
-        productId: z.string().trim().min(1).max(80),
-        quantity: z.number().int().min(1).max(50),
-      })
-    )
-    .min(1)
-    .max(50),
-});
+export const OrderCreateSchema = z
+  .object({
+    customerName: z.string().trim().min(2).max(100),
+    customerEmail: z.string().trim().email().max(150),
+    customerPhone: z.string().trim().min(7).max(30),
+    address: z.string().trim().min(5).max(300),
+    city: z.string().trim().min(2).max(80),
+    postalCode: z.string().trim().min(3).max(20),
+    notes: z.string().trim().max(500).optional().default(''),
+    paymentMethod: z.enum([
+      'COD',
+      'Easypaisa',
+      'JazzCash',
+      'BankTransfer',
+      'SafePay',
+    ]),
+    paymentReference: z.string().trim().max(120).optional().default(''),
+    paymentSender: z.string().trim().max(120).optional().default(''),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().trim().min(1).max(80),
+          quantity: z.number().int().min(1).max(50),
+        })
+      )
+      .min(1)
+      .max(50),
+  })
+  .superRefine((val, ctx) => {
+    const manualAdvance =
+      val.paymentMethod === 'Easypaisa' ||
+      val.paymentMethod === 'JazzCash' ||
+      val.paymentMethod === 'BankTransfer';
+    if (manualAdvance && val.paymentReference.trim().length < 4) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['paymentReference'],
+        message: 'Please enter a valid transaction ID or reference number.',
+      });
+    }
+  });
 
 export const OrderUpdateSchema = z.object({
   orderStatus: z
@@ -116,6 +138,17 @@ export const StoreSettingsUpdateSchema = z.object({
   codEnabled: z.boolean().optional(),
   safepayEnabled: z.boolean().optional(),
   safepayMode: z.enum(['sandbox', 'production']).optional(),
+  easypaisaEnabled: z.boolean().optional(),
+  easypaisaAccountTitle: z.string().trim().max(120).optional(),
+  easypaisaAccountNumber: z.string().trim().max(60).optional(),
+  jazzcashEnabled: z.boolean().optional(),
+  jazzcashAccountTitle: z.string().trim().max(120).optional(),
+  jazzcashAccountNumber: z.string().trim().max(60).optional(),
+  bankTransferEnabled: z.boolean().optional(),
+  bankName: z.string().trim().max(120).optional(),
+  bankAccountTitle: z.string().trim().max(120).optional(),
+  bankAccountNumber: z.string().trim().max(80).optional(),
+  bankIban: z.string().trim().max(80).optional(),
 });
 
 export function slugify(input: string): string {

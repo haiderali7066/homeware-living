@@ -40,9 +40,30 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (data.paymentMethod === 'Easypaisa' && !settings.easypaisaEnabled) {
+      return NextResponse.json(
+        { error: 'Easypaisa payment is currently disabled.' },
+        { status: 400 }
+      );
+    }
+    if (data.paymentMethod === 'JazzCash' && !settings.jazzcashEnabled) {
+      return NextResponse.json(
+        { error: 'JazzCash payment is currently disabled.' },
+        { status: 400 }
+      );
+    }
+    if (
+      data.paymentMethod === 'BankTransfer' &&
+      !settings.bankTransferEnabled
+    ) {
+      return NextResponse.json(
+        { error: 'Bank Transfer payment is currently disabled.' },
+        { status: 400 }
+      );
+    }
     if (data.paymentMethod === 'SafePay' && !settings.safepayEnabled) {
       return NextResponse.json(
-        { error: 'SafePay checkout is currently disabled.' },
+        { error: 'Card payment via SafePay is currently disabled.' },
         { status: 400 }
       );
     }
@@ -144,6 +165,8 @@ export async function POST(req: NextRequest) {
       total,
       paymentMethod: data.paymentMethod,
       paymentStatus: 'Pending',
+      paymentReference: data.paymentReference || undefined,
+      paymentSender: data.paymentSender || undefined,
       safepayTracker,
       orderStatus: 'Pending',
       createdAt: new Date().toISOString(),

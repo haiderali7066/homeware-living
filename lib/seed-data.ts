@@ -55,6 +55,17 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   codEnabled: true,
   safepayEnabled: true,
   safepayMode: 'sandbox',
+  easypaisaEnabled: true,
+  easypaisaAccountTitle: 'Homeware & Living',
+  easypaisaAccountNumber: '0300-1234567',
+  jazzcashEnabled: true,
+  jazzcashAccountTitle: 'Homeware & Living',
+  jazzcashAccountNumber: '0301-1234567',
+  bankTransferEnabled: true,
+  bankName: 'Meezan Bank',
+  bankAccountTitle: 'Homeware & Living',
+  bankAccountNumber: '0123-0104567890',
+  bankIban: 'PK36MEZN0001230104567890',
 };
 
 export const SEED_CATEGORIES: Category[] = [
@@ -770,4 +781,46 @@ export function getDiscountPercent(price: number, originalPrice: number): number
 
 export function formatRs(amount: number): string {
   return `Rs. ${Math.round(amount).toLocaleString('en-US')}`;
+}
+
+export function formatPaymentMethod(method: string): string {
+  switch (method) {
+    case 'COD':
+      return 'Cash on Delivery (COD)';
+    case 'Easypaisa':
+      return 'Easypaisa';
+    case 'JazzCash':
+      return 'JazzCash';
+    case 'BankTransfer':
+      return 'Bank Transfer';
+    case 'SafePay':
+      return 'Card Payment (SafePay)';
+    default:
+      return method;
+  }
+}
+
+export function formatPaymentMethodShort(method: string): string {
+  switch (method) {
+    case 'COD':
+      return 'COD';
+    case 'Easypaisa':
+      return 'Easypaisa';
+    case 'JazzCash':
+      return 'JazzCash';
+    case 'BankTransfer':
+      return 'Bank Transfer';
+    case 'SafePay':
+      return 'Card (SafePay)';
+    default:
+      return method;
+  }
+}
+
+export function isManualAdvancePayment(method: string): boolean {
+  return (
+    method === 'Easypaisa' ||
+    method === 'JazzCash' ||
+    method === 'BankTransfer'
+  );
 }

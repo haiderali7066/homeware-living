@@ -357,9 +357,11 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
   const useMongo = await ensureMongoSeeded();
   if (useMongo) {
     const doc = await StoreSettingsModel.findOne({ key: 'default' }).lean();
-    if (doc) return cleanDoc<StoreSettings>(doc);
+    if (doc) {
+      return { ...DEFAULT_SETTINGS, ...cleanDoc<Partial<StoreSettings>>(doc) };
+    }
   }
-  return { ...getMemoryStore().settings };
+  return { ...DEFAULT_SETTINGS, ...getMemoryStore().settings };
 });
 
 export async function updateStoreSettings(
