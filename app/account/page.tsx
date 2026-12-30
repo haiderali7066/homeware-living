@@ -218,6 +218,12 @@ export default function AccountPage() {
                   {formatRs(lookupResult.total)}
                 </span>
               </div>
+              <Link
+                href={`/order-confirmation/${encodeURIComponent(lookupResult.orderNumber)}`}
+                className="mt-1 inline-flex w-full items-center justify-center rounded-full border border-outline-variant bg-surface px-5 py-2.5 font-label text-[13px] font-semibold text-on-surface hover:border-primary hover:text-primary transition-colors"
+              >
+                View Full Order Details
+              </Link>
             </div>
           )}
         </div>

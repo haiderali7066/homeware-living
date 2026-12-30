@@ -8,12 +8,16 @@ import {
   LuBoxes as Boxes,
   LuClipboardList as ClipboardList,
   LuCreditCard as CreditCard,
+  LuEye as Eye,
   LuLayoutDashboard as LayoutDashboard,
+  LuLoaderCircle as LoaderCircle,
   LuLock as Lock,
   LuLogOut as LogOut,
   LuMenu as Menu,
   LuPencil as Pencil,
   LuPlus as Plus,
+  LuRefreshCw as RefreshCw,
+  LuSearch as Search,
   LuSettings as Settings,
   LuSparkles as Sparkles,
   LuTags as Tags,
@@ -39,6 +43,20 @@ import type {
   Product,
   StoreSettings,
 } from '@/lib/types';
+import {
+  CategoriesSkeleton,
+  CustomersSkeleton,
+  DashboardSkeleton,
+  OrdersSkeleton,
+  PaymentsSkeleton,
+  ProductsTableSkeleton,
+  SettingsFormSkeleton,
+} from './AdminLoadingSkeletons';
+import {
+  AdminOrderDetailsDrawer,
+  getOrderStatusTone,
+  getPaymentStatusTone,
+} from './AdminOrderDetailsDrawer';
 import { useStore } from './StoreProvider';
 
 type AdminTab =
@@ -94,7 +112,17 @@ export function AdminPanelClient() {
   const [customers, setCustomers] = useState<CustomerSummary[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
-  const [loadingData, setLoadingData] = useState(false);
+  const [loadingData, setLoadingData] = useState(true);
+  const [dataError, setDataError] = useState('');
+  const [updatingOrderNumber, setUpdatingOrderNumber] = useState<string | null>(
+    null
+  );
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<
+    'All' | OrderStatus
+  >('All');
 
   // Product modal state
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -135,9 +163,12 @@ export function AdminPanelClient() {
       .catch(() => {});
   }, []);
 
+  const staffRole = staffUser?.role;
+
   const fetchAdminData = useCallback(async () => {
     if (!staffToken) return;
     setLoadingData(true);
+    setDataError('');
     try {
       const headers = { Authorization: `Bearer ${staffToken}` };
       const [prodRes, catRes, ordRes, custRes, inqRes, setRes] =
@@ -160,7 +191,13 @@ export function AdminPanelClient() {
       }
       if (ordRes.ok) {
         const d = await ordRes.json();
-        setOrders(d.orders || []);
+        const nextOrders: Order[] = d.orders || [];
+        setOrders(nextOrders);
+        setSelectedOrder((prev) =>
+          prev
+            ? nextOrders.find((o) => o.orderNumber === prev.orderNumber) || prev
+            : null
+        );
       }
       if (custRes.ok) {
         const d = await custRes.json();
@@ -174,7 +211,17 @@ export function AdminPanelClient() {
         const d = await setRes.json();
         setSettings(d.settings || null);
       }
-      if (staffUser?.role === 'admin') {
+      if (
+        !prodRes.ok ||
+        !catRes.ok ||
+        !ordRes.ok ||
+        !custRes.ok ||
+        !inqRes.ok ||
+        !setRes.ok
+      ) {
+        setDataError('Some store records could not be loaded. Please retry.');
+      }
+      if (staffRole === 'admin') {
         const mgrRes = await fetch('/api/auth/manager', {
           headers,
           cache: 'no-store',
@@ -185,10 +232,12 @@ export function AdminPanelClient() {
           if (d.name) setMgrName(d.name);
         }
       }
+    } catch {
+      setDataError('Unable to reach the server. Please check your connection.');
     } finally {
       setLoadingData(false);
     }
-  }, [staffToken, staffUser?.role]);
+  }, [staffToken, staffRole]);
 
   useEffect(() => {
     if (!staffToken) return;
@@ -276,6 +325,8 @@ export function AdminPanelClient() {
     setOrders([]);
     setCustomers([]);
     setInquiries([]);
+    setSelectedOrder(null);
+    setDataError('');
   };
 
   const openNewProductModal = () => {
@@ -463,41 +514,71 @@ export function AdminPanelClient() {
     updates: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
   ) => {
     if (!staffToken) return;
-    const res = await fetch(
-      `/api/orders/${encodeURIComponent(orderNumber)}`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${staffToken}`,
-        },
-        body: JSON.stringify(updates),
+    setUpdatingOrderNumber(orderNumber);
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(orderNumber)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${staffToken}`,
+          },
+          body: JSON.stringify(updates),
+        }
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.error || `Could not update order #${orderNumber}.`);
+        return;
       }
-    );
-    if (res.ok) {
-      showToast(`Order ${orderNumber} updated.`);
-      await fetchAdminData();
+      const data = await res.json();
+      const updatedOrder: Order | undefined = data.order;
+      if (updatedOrder) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.orderNumber === orderNumber ? updatedOrder : o
+          )
+        );
+        setSelectedOrder((prev) =>
+          prev && prev.orderNumber === orderNumber ? updatedOrder : prev
+        );
+      } else {
+        await fetchAdminData();
+      }
+      showToast(`Order #${orderNumber} updated.`);
+    } catch {
+      showToast('Network error while updating order.');
+    } finally {
+      setUpdatingOrderNumber(null);
     }
   };
 
   const handleSaveSettings = async (partial: Partial<StoreSettings>) => {
     if (!staffToken) return;
-    const res = await fetch('/api/settings', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${staffToken}`,
-      },
-      body: JSON.stringify(partial),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      showToast(data.error || 'Permission denied.');
-      return;
+    setSavingSettings(true);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${staffToken}`,
+        },
+        body: JSON.stringify(partial),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Permission denied.');
+        return;
+      }
+      setSettings(data.settings);
+      await refreshStorefront();
+      showToast('Store settings saved.');
+    } catch {
+      showToast('Network error while saving settings.');
+    } finally {
+      setSavingSettings(false);
     }
-    setSettings(data.settings);
-    await refreshStorefront();
-    showToast('Store settings saved.');
   };
 
   const totalSales = useMemo(
@@ -507,6 +588,38 @@ export function AdminPanelClient() {
         .reduce((sum, o) => sum + o.total, 0),
     [orders]
   );
+
+  const orderStatusCounts = useMemo(() => {
+    const counts: Record<'All' | OrderStatus, number> = {
+      All: orders.length,
+      Pending: 0,
+      Processing: 0,
+      Dispatched: 0,
+      Delivered: 0,
+      Cancelled: 0,
+    };
+    for (const o of orders) {
+      counts[o.orderStatus] = (counts[o.orderStatus] || 0) + 1;
+    }
+    return counts;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderStatusFilter !== 'All' && o.orderStatus !== orderStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.customerPhone.toLowerCase().includes(q) ||
+        o.customerEmail.toLowerCase().includes(q) ||
+        o.city.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderSearch, orderStatusFilter]);
 
   const filteredProducts = useMemo(() => {
     if (!productSearch.trim()) return products;
@@ -746,573 +859,986 @@ export function AdminPanelClient() {
               <h1 className="font-headline text-[26px] md:text-[32px] text-on-surface capitalize">
                 {activeTab === 'homepage' ? 'Homepage Management' : activeTab}
               </h1>
-              <p className="font-body text-[13px] text-on-surface-variant">
+              <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
                 {loadingData
-                  ? 'Syncing store records...'
+                  ? 'Loading store records...'
                   : `${products.length} products · ${orders.length} orders · ${customers.length} customers`}
               </p>
             </div>
-            {activeTab === 'products' && (
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={openNewProductModal}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
+                onClick={() => void fetchAdminData()}
+                disabled={loadingData}
+                className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full border border-outline-variant bg-surface px-4 py-2 font-label text-[12px] font-semibold text-on-surface hover:border-primary transition-colors disabled:opacity-60"
               >
-                <Plus className="h-4 w-4" />
-                <span>Add Product</span>
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{loadingData ? 'Syncing...' : 'Refresh'}</span>
               </button>
-            )}
+              {activeTab === 'products' && (
+                <button
+                  type="button"
+                  onClick={openNewProductModal}
+                  className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-primary px-5 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Add Product</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* DASHBOARD */}
-          {activeTab === 'dashboard' && (
-            <div className="flex flex-col gap-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-semibold uppercase text-on-surface-variant">
-                    Total Sales
-                  </span>
-                  <span className="font-display text-[26px] text-primary tabular-nums">
-                    {formatRs(totalSales)}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-semibold uppercase text-on-surface-variant">
-                    Orders
-                  </span>
-                  <span className="font-display text-[26px] text-on-surface tabular-nums">
-                    {orders.length}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-semibold uppercase text-on-surface-variant">
-                    Customers
-                  </span>
-                  <span className="font-display text-[26px] text-on-surface tabular-nums">
-                    {customers.length}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
-                  <span className="font-label text-[11px] font-semibold uppercase text-on-surface-variant">
-                    Products
-                  </span>
-                  <span className="font-display text-[26px] text-on-surface tabular-nums">
-                    {products.length}
-                  </span>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-headline text-[20px] text-on-surface">
-                    Recent Orders
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('orders')}
-                    className="cursor-pointer font-label text-[12px] font-semibold text-primary hover:underline"
-                  >
-                    Manage All ↗
-                  </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left font-body text-[13px]">
-                    <thead className="border-b border-outline-variant text-on-surface-variant">
-                      <tr>
-                        <th className="py-2 pr-4">Order</th>
-                        <th className="py-2 pr-4">Customer</th>
-                        <th className="py-2 pr-4">Method</th>
-                        <th className="py-2 pr-4">Status</th>
-                        <th className="py-2 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant">
-                      {orders.slice(0, 6).map((ord) => (
-                        <tr key={ord.id}>
-                          <td className="py-2.5 pr-4 font-mono text-[12px] font-semibold">
-                            {ord.orderNumber}
-                          </td>
-                          <td className="py-2.5 pr-4">{ord.customerName}</td>
-                          <td className="py-2.5 pr-4">
-                            {ord.paymentMethod} ({ord.paymentStatus})
-                          </td>
-                          <td className="py-2.5 pr-4">{ord.orderStatus}</td>
-                          <td className="py-2.5 text-right font-semibold tabular-nums">
-                            {formatRs(ord.total)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PRODUCTS */}
-          {activeTab === 'products' && (
-            <div className="flex flex-col gap-4">
-              <input
-                type="search"
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                placeholder="Search products by name, SKU, or category..."
-                className="max-w-md rounded-[10px] border border-outline-variant bg-surface px-4 py-2 font-body text-[14px] focus:border-primary focus:outline-none"
-              />
-              <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
-                <table className="w-full text-left font-body text-[13px]">
-                  <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
-                    <tr>
-                      <th className="p-3">Product</th>
-                      <th className="p-3">Category</th>
-                      <th className="p-3">Price</th>
-                      <th className="p-3">Stock</th>
-                      <th className="p-3">Placement</th>
-                      <th className="p-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {filteredProducts.map((p) => (
-                      <tr key={p.id}>
-                        <td className="p-3">
-                          <div className="flex items-center gap-3">
-                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-sm border border-outline-variant">
-                              <Image
-                                src={
-                                  p.images[0]?.url || PRODUCT_IMAGES.ceramicMug
-                                }
-                                alt={p.name}
-                                fill
-                                sizes="44px"
-                                loading="lazy"
-                                className="object-cover"
-                                referrerPolicy="no-referrer"
-                              />
-                            </div>
-                            <div>
-                              <p className="font-semibold text-on-surface">
-                                {p.name}
-                              </p>
-                              <p className="font-mono text-[11px] text-on-surface-variant">
-                                {p.sku} · {p.brand}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-3">{p.category}</td>
-                        <td className="p-3 tabular-nums">
-                          <span className="font-semibold text-primary">
-                            {formatRs(p.price)}
-                          </span>
-                          <span className="block text-[11px] text-on-surface-variant line-through">
-                            {formatRs(p.originalPrice)}
-                          </span>
-                        </td>
-                        <td className="p-3 tabular-nums">
-                          {p.inStock ? `${p.stockCount} in stock` : 'Out of stock'}
-                        </td>
-                        <td className="p-3 text-[12px] text-on-surface-variant">
-                          {[
-                            p.isExclusive && 'Exclusive',
-                            p.isClearance && 'Clearance',
-                            p.isNewArrival && 'New',
-                          ]
-                            .filter(Boolean)
-                            .join(' · ') || 'Catalogue'}
-                        </td>
-                        <td className="p-3 text-right">
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openEditProductModal(p)}
-                              aria-label={`Edit ${p.name}`}
-                              className="cursor-pointer rounded-md border border-outline-variant p-1.5 hover:border-primary"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteProduct(p.id)}
-                              aria-label={`Delete ${p.name}`}
-                              className="cursor-pointer rounded-md border border-outline-variant p-1.5 text-error hover:border-error"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* CATEGORIES */}
-          {activeTab === 'categories' && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-              <form
-                onSubmit={handleSaveCategory}
-                className="md:col-span-5 rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3"
+          {dataError && !loadingData && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error/30 bg-sale-tint px-4 py-3 text-[13px] font-body text-error"
+            >
+              <span>{dataError}</span>
+              <button
+                type="button"
+                onClick={() => void fetchAdminData()}
+                className="cursor-pointer whitespace-nowrap shrink-0 font-label text-[12px] font-semibold underline hover:text-primary"
               >
-                <h2 className="font-headline text-[20px]">
-                  {editingCatId ? 'Edit Category' : 'Add Category'}
-                </h2>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold">
-                    Category Name
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={catName}
-                    onChange={(e) => setCatName(e.target.value)}
-                    placeholder="Kitchen Organizers"
-                    className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold">
-                    Icon
-                  </span>
-                  <select
-                    value={catIcon}
-                    onChange={(e) => setCatIcon(e.target.value)}
-                    className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
-                  >
-                    <option value="Utensils">Dinnerware</option>
-                    <option value="Coffee">Drinkware</option>
-                    <option value="ChefHat">Cookware</option>
-                    <option value="Package">Storage</option>
-                    <option value="Lamp">Lighting</option>
-                    <option value="Armchair">Living Accents</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold">
-                    Description
-                  </span>
-                  <textarea
-                    rows={2}
-                    value={catDesc}
-                    onChange={(e) => setCatDesc(e.target.value)}
-                    className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
-                  />
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    className="cursor-pointer rounded-full bg-primary px-5 py-2 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
-                  >
-                    {editingCatId ? 'Update' : 'Create Category'}
-                  </button>
-                  {editingCatId && (
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* DASHBOARD */}
+          {activeTab === 'dashboard' &&
+            (loadingData ? (
+              <DashboardSkeleton />
+            ) : (
+              <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Total Sales
+                    </span>
+                    <span className="font-display text-[26px] text-primary tabular-nums">
+                      {formatRs(totalSales)}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Orders
+                    </span>
+                    <span className="font-display text-[26px] text-on-surface tabular-nums">
+                      {orders.length}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Customers
+                    </span>
+                    <span className="font-display text-[26px] text-on-surface tabular-nums">
+                      {customers.length}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Products
+                    </span>
+                    <span className="font-display text-[26px] text-on-surface tabular-nums">
+                      {products.length}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-headline text-[20px] text-on-surface">
+                      Recent Orders
+                    </h2>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingCatId(null);
-                        setCatName('');
-                        setCatDesc('');
-                      }}
-                      className="cursor-pointer rounded-full border border-outline-variant px-4 py-2 font-label text-[13px]"
+                      onClick={() => setActiveTab('orders')}
+                      className="cursor-pointer whitespace-nowrap shrink-0 font-label text-[12px] font-semibold text-primary hover:underline"
                     >
-                      Cancel
+                      Manage All →
                     </button>
+                  </div>
+                  {orders.length === 0 ? (
+                    <p className="py-8 text-center font-body text-[13px] text-on-surface-variant">
+                      No orders have been placed yet. New customer orders will
+                      appear here automatically.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[600px] text-left font-body text-[13px]">
+                        <thead className="border-b border-outline-variant text-on-surface-variant">
+                          <tr>
+                            <th className="py-2 pr-4 font-label text-[11px] uppercase tracking-wider">
+                              Order
+                            </th>
+                            <th className="py-2 pr-4 font-label text-[11px] uppercase tracking-wider">
+                              Customer
+                            </th>
+                            <th className="py-2 pr-4 font-label text-[11px] uppercase tracking-wider">
+                              Payment
+                            </th>
+                            <th className="py-2 pr-4 font-label text-[11px] uppercase tracking-wider">
+                              Status
+                            </th>
+                            <th className="py-2 text-right font-label text-[11px] uppercase tracking-wider">
+                              Total
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-outline-variant">
+                          {orders.slice(0, 6).map((ord) => (
+                            <tr
+                              key={ord.id}
+                              onClick={() => setSelectedOrder(ord)}
+                              className="cursor-pointer hover:bg-surface-container-low transition-colors"
+                            >
+                              <td className="py-2.5 pr-4 font-mono text-[12px] font-semibold text-primary">
+                                #{ord.orderNumber}
+                              </td>
+                              <td className="py-2.5 pr-4 font-medium text-on-surface">
+                                {ord.customerName}
+                              </td>
+                              <td className="py-2.5 pr-4 text-on-surface-variant">
+                                {ord.paymentMethod} ·{' '}
+                                <span
+                                  className={`font-medium ${getPaymentStatusTone(
+                                    ord.paymentStatus
+                                  )}`}
+                                >
+                                  {ord.paymentStatus}
+                                </span>
+                              </td>
+                              <td
+                                className={`py-2.5 pr-4 font-semibold ${getOrderStatusTone(
+                                  ord.orderStatus
+                                )}`}
+                              >
+                                {ord.orderStatus}
+                              </td>
+                              <td className="py-2.5 text-right font-semibold tabular-nums">
+                                {formatRs(ord.total)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
-              </form>
+              </div>
+            ))}
 
-              <div className="md:col-span-7 rounded-lg border border-outline-variant bg-surface divide-y divide-outline-variant">
-                {categories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="flex items-center justify-between gap-4 p-4"
-                  >
-                    <div>
-                      <p className="font-title text-[15px] font-semibold">
-                        {cat.name}
+          {/* PRODUCTS */}
+          {activeTab === 'products' &&
+            (loadingData ? (
+              <ProductsTableSkeleton />
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div className="relative max-w-md">
+                  <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Search products by name, SKU, or category..."
+                    className="w-full rounded-[10px] border border-outline-variant bg-surface pl-10 pr-4 py-2 font-body text-[14px] focus:border-primary focus:outline-none"
+                  />
+                </div>
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  {filteredProducts.length === 0 ? (
+                    <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
+                      <p className="font-title text-[15px] font-semibold text-on-surface">
+                        {products.length === 0
+                          ? 'No products added yet'
+                          : 'No matching products'}
                       </p>
-                      <p className="font-body text-[12px] text-on-surface-variant">
-                        {cat.description}
+                      <p className="font-body text-[13px] text-on-surface-variant">
+                        {products.length === 0
+                          ? 'Click Add Product above to publish your first item.'
+                          : 'Try adjusting your search query.'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                  ) : (
+                    <table className="w-full min-w-[720px] text-left font-body text-[13px]">
+                      <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
+                        <tr>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Product
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Category
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Price
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Stock
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Placement
+                          </th>
+                          <th className="p-3 text-right font-label text-[11px] uppercase tracking-wider">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant">
+                        {filteredProducts.map((p) => (
+                          <tr
+                            key={p.id}
+                            className="hover:bg-surface-container-low/60 transition-colors"
+                          >
+                            <td className="p-3">
+                              <div className="flex items-center gap-3">
+                                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-sm border border-outline-variant">
+                                  <Image
+                                    src={
+                                      p.images[0]?.url ||
+                                      PRODUCT_IMAGES.ceramicMug
+                                    }
+                                    alt={p.name}
+                                    fill
+                                    sizes="44px"
+                                    loading="lazy"
+                                    className="object-cover"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                </div>
+                                <div>
+                                  <p className="font-semibold text-on-surface">
+                                    {p.name}
+                                  </p>
+                                  <p className="font-mono text-[11px] text-on-surface-variant">
+                                    {p.sku} · {p.brand}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-3">{p.category}</td>
+                            <td className="p-3 tabular-nums">
+                              <span className="font-semibold text-primary">
+                                {formatRs(p.price)}
+                              </span>
+                              <span className="block text-[11px] text-on-surface-variant line-through">
+                                {formatRs(p.originalPrice)}
+                              </span>
+                            </td>
+                            <td
+                              className={`p-3 tabular-nums ${
+                                p.inStock ? 'text-on-surface' : 'text-error font-medium'
+                              }`}
+                            >
+                              {p.inStock
+                                ? `${p.stockCount} in stock`
+                                : 'Out of stock'}
+                            </td>
+                            <td className="p-3 text-[12px] text-on-surface-variant">
+                              {[
+                                p.isExclusive && 'Exclusive',
+                                p.isClearance && 'Clearance',
+                                p.isNewArrival && 'New',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ') || 'Catalogue'}
+                            </td>
+                            <td className="p-3 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditProductModal(p)}
+                                  aria-label={`Edit ${p.name}`}
+                                  className="cursor-pointer rounded-md border border-outline-variant p-1.5 hover:border-primary"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteProduct(p.id)}
+                                  aria-label={`Delete ${p.name}`}
+                                  className="cursor-pointer rounded-md border border-outline-variant p-1.5 text-error hover:border-error"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            ))}
+
+          {/* CATEGORIES */}
+          {activeTab === 'categories' &&
+            (loadingData ? (
+              <CategoriesSkeleton />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <form
+                  onSubmit={handleSaveCategory}
+                  className="md:col-span-5 rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3"
+                >
+                  <h2 className="font-headline text-[20px]">
+                    {editingCatId ? 'Edit Category' : 'Add Category'}
+                  </h2>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[12px] font-semibold">
+                      Category Name
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      placeholder="Kitchen Organizers"
+                      className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[12px] font-semibold">
+                      Icon
+                    </span>
+                    <select
+                      value={catIcon}
+                      onChange={(e) => setCatIcon(e.target.value)}
+                      className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
+                    >
+                      <option value="Utensils">Dinnerware</option>
+                      <option value="Coffee">Drinkware</option>
+                      <option value="ChefHat">Cookware</option>
+                      <option value="Package">Storage</option>
+                      <option value="Lamp">Lighting</option>
+                      <option value="Armchair">Living Accents</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-[12px] font-semibold">
+                      Description
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={catDesc}
+                      onChange={(e) => setCatDesc(e.target.value)}
+                      className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
+                    />
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      className="cursor-pointer whitespace-nowrap shrink-0 rounded-full bg-primary px-5 py-2 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
+                    >
+                      {editingCatId ? 'Update' : 'Create Category'}
+                    </button>
+                    {editingCatId && (
                       <button
                         type="button"
                         onClick={() => {
-                          setEditingCatId(cat.id);
-                          setCatName(cat.name);
-                          setCatDesc(cat.description);
-                          setCatIcon(cat.iconName);
+                          setEditingCatId(null);
+                          setCatName('');
+                          setCatDesc('');
                         }}
-                        className="cursor-pointer rounded-md border border-outline-variant p-1.5 hover:border-primary"
+                        className="cursor-pointer whitespace-nowrap shrink-0 rounded-full border border-outline-variant px-4 py-2 font-label text-[13px]"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        Cancel
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCategory(cat.id)}
-                        className="cursor-pointer rounded-md border border-outline-variant p-1.5 text-error hover:border-error"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    )}
                   </div>
-                ))}
+                </form>
+
+                <div className="md:col-span-7 rounded-lg border border-outline-variant bg-surface divide-y divide-outline-variant">
+                  {categories.length === 0 ? (
+                    <p className="p-8 text-center font-body text-[13px] text-on-surface-variant">
+                      No categories created yet. Add one using the form.
+                    </p>
+                  ) : (
+                    categories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="flex items-center justify-between gap-4 p-4"
+                      >
+                        <div>
+                          <p className="font-title text-[15px] font-semibold">
+                            {cat.name}
+                          </p>
+                          <p className="font-body text-[12px] text-on-surface-variant">
+                            {cat.description}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCatId(cat.id);
+                              setCatName(cat.name);
+                              setCatDesc(cat.description);
+                              setCatIcon(cat.iconName);
+                            }}
+                            aria-label={`Edit ${cat.name}`}
+                            className="cursor-pointer rounded-md border border-outline-variant p-1.5 hover:border-primary"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(cat.id)}
+                            aria-label={`Delete ${cat.name}`}
+                            className="cursor-pointer rounded-md border border-outline-variant p-1.5 text-error hover:border-error"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            ))}
 
           {/* ORDERS */}
-          {activeTab === 'orders' && (
-            <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
-              <table className="w-full text-left font-body text-[13px]">
-                <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
-                  <tr>
-                    <th className="p-3">Order</th>
-                    <th className="p-3">Customer &amp; Address</th>
-                    <th className="p-3">Items</th>
-                    <th className="p-3">Payment</th>
-                    <th className="p-3">Fulfillment</th>
-                    <th className="p-3 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  {orders.map((ord) => (
-                    <tr key={ord.id}>
-                      <td className="p-3 align-top">
-                        <span className="font-mono text-[12px] font-semibold">
-                          {ord.orderNumber}
-                        </span>
-                        <span className="block text-[11px] text-on-surface-variant">
-                          {new Date(ord.createdAt).toLocaleDateString()}
-                        </span>
-                      </td>
-                      <td className="p-3 align-top">
-                        <p className="font-semibold">{ord.customerName}</p>
-                        <p className="text-[12px] text-on-surface-variant">
-                          {ord.customerPhone}
-                        </p>
-                        <p className="text-[12px] text-on-surface-variant">
-                          {ord.address}, {ord.city}
-                        </p>
-                      </td>
-                      <td className="p-3 align-top">
-                        {ord.items.map((it) => (
-                          <div key={it.productId} className="text-[12px]">
-                            {it.name} × {it.quantity}
-                          </div>
-                        ))}
-                      </td>
-                      <td className="p-3 align-top">
-                        <p className="text-[12px] font-semibold mb-1">
-                          {ord.paymentMethod}
-                        </p>
-                        <select
-                          value={ord.paymentStatus}
-                          onChange={(e) =>
-                            handleUpdateOrder(ord.orderNumber, {
-                              paymentStatus: e.target.value as PaymentStatus,
-                            })
-                          }
-                          className="rounded-md border border-outline-variant px-2 py-1 text-[12px]"
+          {activeTab === 'orders' &&
+            (loadingData ? (
+              <OrdersSkeleton />
+            ) : (
+              <div className="flex flex-col gap-5">
+                {/* Summary Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Total Orders
+                    </span>
+                    <span className="font-display text-[24px] text-on-surface tabular-nums">
+                      {orderStatusCounts.All}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Awaiting Action
+                    </span>
+                    <span className="font-display text-[24px] text-warning tabular-nums">
+                      {orderStatusCounts.Pending + orderStatusCounts.Processing}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Completed
+                    </span>
+                    <span className="font-display text-[24px] text-success tabular-nums">
+                      {orderStatusCounts.Delivered}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-outline-variant bg-surface p-4 flex flex-col gap-1">
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                      Active Revenue
+                    </span>
+                    <span className="font-display text-[24px] text-primary tabular-nums">
+                      {formatRs(totalSales)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Search & Status Filter */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="relative w-full lg:max-w-sm">
+                    <Search
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-on-surface-variant"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder="Search order #, name, phone, or city..."
+                      className="w-full rounded-[10px] border border-outline-variant bg-surface pl-10 pr-4 py-2 font-body text-[13px] focus:border-primary focus:outline-none"
+                    />
+                  </div>
+
+                  <div
+                    role="tablist"
+                    aria-label="Filter orders by status"
+                    className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+                  >
+                    {(
+                      [
+                        'All',
+                        'Pending',
+                        'Processing',
+                        'Dispatched',
+                        'Delivered',
+                        'Cancelled',
+                      ] as const
+                    ).map((st) => {
+                      const active = orderStatusFilter === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setOrderStatusFilter(st)}
+                          className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md border px-3 py-1.5 font-label text-[12px] font-semibold transition-colors tabular-nums ${
+                            active
+                              ? 'border-inverse-surface bg-inverse-surface text-on-inverse-surface'
+                              : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary hover:text-on-surface'
+                          }`}
                         >
-                          <option value="Pending">Pending</option>
-                          <option value="Paid">Paid</option>
-                          <option value="Failed">Failed</option>
-                          <option value="Refunded">Refunded</option>
-                        </select>
-                      </td>
-                      <td className="p-3 align-top">
-                        <select
-                          value={ord.orderStatus}
-                          onChange={(e) =>
-                            handleUpdateOrder(ord.orderNumber, {
-                              orderStatus: e.target.value as OrderStatus,
-                            })
-                          }
-                          className="rounded-md border border-outline-variant px-2 py-1 text-[12px]"
+                          {st} ({orderStatusCounts[st]})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Orders Table */}
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  {filteredOrders.length === 0 ? (
+                    <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
+                      <p className="font-title text-[15px] font-semibold text-on-surface">
+                        {orders.length === 0
+                          ? 'No orders yet'
+                          : 'No orders match your filters'}
+                      </p>
+                      <p className="font-body text-[13px] text-on-surface-variant">
+                        {orders.length === 0
+                          ? 'Customer orders placed through checkout will appear here.'
+                          : 'Try clearing your search or selecting a different status tab.'}
+                      </p>
+                      {orders.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOrderSearch('');
+                            setOrderStatusFilter('All');
+                          }}
+                          className="mt-1 cursor-pointer font-label text-[12px] font-semibold text-primary hover:underline"
                         >
-                          <option value="Pending">Pending</option>
-                          <option value="Processing">Processing</option>
-                          <option value="Dispatched">Dispatched</option>
-                          <option value="Delivered">Delivered</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </select>
-                      </td>
-                      <td className="p-3 align-top text-right font-semibold tabular-nums">
-                        {formatRs(ord.total)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                          Clear Filters
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <table className="w-full min-w-[820px] text-left font-body text-[13px]">
+                      <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
+                        <tr>
+                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                            Order
+                          </th>
+                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                            Customer
+                          </th>
+                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                            Items
+                          </th>
+                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                            Payment
+                          </th>
+                          <th className="p-3.5 font-label text-[11px] uppercase tracking-wider">
+                            Fulfillment
+                          </th>
+                          <th className="p-3.5 text-right font-label text-[11px] uppercase tracking-wider">
+                            Total
+                          </th>
+                          <th className="p-3.5 text-right font-label text-[11px] uppercase tracking-wider">
+                            Details
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant">
+                        {filteredOrders.map((ord) => {
+                          const isSaving =
+                            updatingOrderNumber === ord.orderNumber;
+                          const totalUnits = ord.items.reduce(
+                            (sum, it) => sum + it.quantity,
+                            0
+                          );
+                          const firstItem = ord.items[0];
+                          return (
+                            <tr
+                              key={ord.id}
+                              className="hover:bg-surface-container-low/60 transition-colors"
+                            >
+                              <td className="p-3.5 align-middle">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(ord)}
+                                  className="cursor-pointer font-mono text-[13px] font-semibold text-primary hover:underline"
+                                >
+                                  #{ord.orderNumber}
+                                </button>
+                                <span className="block text-[11px] text-on-surface-variant tabular-nums">
+                                  {new Date(ord.createdAt).toLocaleDateString(
+                                    'en-PK',
+                                    {
+                                      day: 'numeric',
+                                      month: 'short',
+                                      year: 'numeric',
+                                    }
+                                  )}
+                                </span>
+                              </td>
+                              <td className="p-3.5 align-middle">
+                                <p className="font-semibold text-on-surface">
+                                  {ord.customerName}
+                                </p>
+                                <p className="text-[12px] text-on-surface-variant tabular-nums">
+                                  {ord.city} · {ord.customerPhone}
+                                </p>
+                              </td>
+                              <td className="p-3.5 align-middle">
+                                <div className="flex items-center gap-2.5">
+                                  {firstItem && (
+                                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-sm border border-outline-variant bg-surface-container-low">
+                                      <Image
+                                        src={
+                                          firstItem.image ||
+                                          PRODUCT_IMAGES.ceramicMug
+                                        }
+                                        alt={firstItem.name}
+                                        fill
+                                        sizes="36px"
+                                        loading="lazy"
+                                        className="object-cover"
+                                        referrerPolicy="no-referrer"
+                                      />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="truncate max-w-[160px] text-[12px] font-medium text-on-surface">
+                                      {firstItem?.name || 'Order items'}
+                                    </p>
+                                    <p className="text-[11px] text-on-surface-variant tabular-nums">
+                                      {totalUnits}{' '}
+                                      {totalUnits === 1 ? 'unit' : 'units'}
+                                      {ord.items.length > 1
+                                        ? ` · +${ord.items.length - 1} more`
+                                        : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-3.5 align-middle">
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[11px] font-medium text-on-surface-variant">
+                                    {ord.paymentMethod} ·{' '}
+                                    <span
+                                      className={`font-semibold ${getPaymentStatusTone(
+                                        ord.paymentStatus
+                                      )}`}
+                                    >
+                                      {ord.paymentStatus}
+                                    </span>
+                                  </span>
+                                  <select
+                                    aria-label={`Payment status for order ${ord.orderNumber}`}
+                                    value={ord.paymentStatus}
+                                    disabled={isSaving}
+                                    onChange={(e) =>
+                                      handleUpdateOrder(ord.orderNumber, {
+                                        paymentStatus: e.target
+                                          .value as PaymentStatus,
+                                      })
+                                    }
+                                    className="w-fit rounded-md border border-outline-variant bg-surface px-2 py-1 text-[12px] focus:border-primary focus:outline-none disabled:opacity-60"
+                                  >
+                                    <option value="Pending">Pending</option>
+                                    <option value="Paid">Paid</option>
+                                    <option value="Failed">Failed</option>
+                                    <option value="Refunded">Refunded</option>
+                                  </select>
+                                </div>
+                              </td>
+                              <td className="p-3.5 align-middle">
+                                <div className="flex items-center gap-2">
+                                  <select
+                                    aria-label={`Fulfillment status for order ${ord.orderNumber}`}
+                                    value={ord.orderStatus}
+                                    disabled={isSaving}
+                                    onChange={(e) =>
+                                      handleUpdateOrder(ord.orderNumber, {
+                                        orderStatus: e.target
+                                          .value as OrderStatus,
+                                      })
+                                    }
+                                    className={`rounded-md border border-outline-variant bg-surface px-2 py-1 text-[12px] font-semibold focus:border-primary focus:outline-none disabled:opacity-60 ${getOrderStatusTone(
+                                      ord.orderStatus
+                                    )}`}
+                                  >
+                                    <option value="Pending">Pending</option>
+                                    <option value="Processing">
+                                      Processing
+                                    </option>
+                                    <option value="Dispatched">
+                                      Dispatched
+                                    </option>
+                                    <option value="Delivered">Delivered</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                  </select>
+                                  {isSaving && (
+                                    <LoaderCircle
+                                      className="h-4 w-4 shrink-0 animate-spin text-primary"
+                                      aria-label="Saving"
+                                    />
+                                  )}
+                                </div>
+                              </td>
+                              <td className="p-3.5 align-middle text-right font-semibold text-on-surface tabular-nums whitespace-nowrap">
+                                {formatRs(ord.total)}
+                              </td>
+                              <td className="p-3.5 align-middle text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(ord)}
+                                  className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-label text-[12px] font-semibold text-on-surface hover:border-primary hover:text-primary transition-colors"
+                                >
+                                  <Eye
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>View</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            ))}
 
           {/* CUSTOMERS & INQUIRIES */}
-          {activeTab === 'customers' && (
-            <div className="flex flex-col gap-6">
-              <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
-                <table className="w-full text-left font-body text-[13px]">
-                  <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
-                    <tr>
-                      <th className="p-3">Customer</th>
-                      <th className="p-3">Phone</th>
-                      <th className="p-3">City</th>
-                      <th className="p-3">Orders</th>
-                      <th className="p-3">Last Order</th>
-                      <th className="p-3 text-right">Total Spent</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {customers.map((c) => (
-                      <tr key={c.email}>
-                        <td className="p-3">
-                          <p className="font-semibold">{c.name}</p>
-                          <p className="font-mono text-[11px] text-on-surface-variant">
-                            {c.email}
-                          </p>
-                        </td>
-                        <td className="p-3">{c.phone}</td>
-                        <td className="p-3">{c.city}</td>
-                        <td className="p-3 tabular-nums">{c.ordersCount}</td>
-                        <td className="p-3 font-mono text-[12px]">
-                          {c.lastOrderNumber}
-                        </td>
-                        <td className="p-3 text-right font-semibold tabular-nums">
-                          {formatRs(c.totalSpent)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          {activeTab === 'customers' &&
+            (loadingData ? (
+              <CustomersSkeleton />
+            ) : (
+              <div className="flex flex-col gap-6">
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  {customers.length === 0 ? (
+                    <p className="py-10 text-center font-body text-[13px] text-on-surface-variant">
+                      No customer records yet. Customer profiles are created
+                      automatically from placed orders.
+                    </p>
+                  ) : (
+                    <table className="w-full min-w-[640px] text-left font-body text-[13px]">
+                      <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
+                        <tr>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Customer
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Phone
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            City
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Orders
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Last Order
+                          </th>
+                          <th className="p-3 text-right font-label text-[11px] uppercase tracking-wider">
+                            Total Spent
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant">
+                        {customers.map((c) => (
+                          <tr key={c.email}>
+                            <td className="p-3">
+                              <p className="font-semibold">{c.name}</p>
+                              <p className="font-mono text-[11px] text-on-surface-variant">
+                                {c.email}
+                              </p>
+                            </td>
+                            <td className="p-3 tabular-nums">{c.phone}</td>
+                            <td className="p-3">{c.city}</td>
+                            <td className="p-3 tabular-nums">
+                              {c.ordersCount}
+                            </td>
+                            <td className="p-3 font-mono text-[12px]">
+                              #{c.lastOrderNumber}
+                            </td>
+                            <td className="p-3 text-right font-semibold tabular-nums">
+                              {formatRs(c.totalSpent)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
 
-              <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3">
-                <h2 className="font-headline text-[20px]">
-                  Customer Support Inquiries ({inquiries.length})
-                </h2>
-                <div className="divide-y divide-outline-variant">
-                  {inquiries.map((inq) => (
-                    <div key={inq.id} className="py-3 flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-[13px]">
-                        <span className="font-semibold">
-                          {inq.fullName} ({inq.email})
-                        </span>
-                        <span className="font-mono text-[11px] text-on-surface-variant">
-                          {inq.orderNumber || 'General'} · {inq.status}
-                        </span>
-                      </div>
-                      <p className="font-body text-[13px] text-on-surface-variant">
-                        {inq.message}
-                      </p>
+                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex flex-col gap-3">
+                  <h2 className="font-headline text-[20px]">
+                    Customer Support Inquiries ({inquiries.length})
+                  </h2>
+                  {inquiries.length === 0 ? (
+                    <p className="py-4 font-body text-[13px] text-on-surface-variant">
+                      No support inquiries submitted yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-outline-variant">
+                      {inquiries.map((inq) => (
+                        <div key={inq.id} className="py-3 flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                            <span className="font-semibold">
+                              {inq.fullName} ({inq.email})
+                            </span>
+                            <span className="font-mono text-[11px] text-on-surface-variant">
+                              {inq.orderNumber || 'General'} · {inq.status}
+                            </span>
+                          </div>
+                          <p className="font-body text-[13px] text-on-surface-variant">
+                            {inq.message}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            ))}
 
           {/* PAYMENTS */}
-          {activeTab === 'payments' && settings && (
-            <div className="flex flex-col gap-6">
-              {!isAdminRole && (
-                <p className="rounded-md bg-sale-tint px-4 py-3 font-body text-[13px] text-on-sale-tint">
-                  Manager role can inspect payment records, while Admin role is
-                  required to toggle payment gateways.
-                </p>
-              )}
+          {activeTab === 'payments' &&
+            (loadingData || !settings ? (
+              <PaymentsSkeleton />
+            ) : (
+              <div className="flex flex-col gap-6">
+                {!isAdminRole && (
+                  <p className="rounded-md bg-sale-tint px-4 py-3 font-body text-[13px] text-on-sale-tint">
+                    Manager role can inspect payment records, while Admin role
+                    is required to toggle payment gateways.
+                  </p>
+                )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-title text-[16px] font-semibold">
-                      Cash on Delivery (COD)
-                    </h3>
-                    <p className="font-body text-[13px] text-on-surface-variant">
-                      Collect cash upon parcel delivery nationwide.
-                    </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-title text-[16px] font-semibold">
+                        Cash on Delivery (COD)
+                      </h3>
+                      <p className="font-body text-[13px] text-on-surface-variant">
+                        Collect cash upon parcel delivery nationwide.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!isAdminRole || savingSettings}
+                      onClick={() =>
+                        handleSaveSettings({ codEnabled: !settings.codEnabled })
+                      }
+                      className={`cursor-pointer whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
+                        settings.codEnabled
+                          ? 'bg-success text-on-success'
+                          : 'bg-surface-container-high text-on-surface-variant'
+                      }`}
+                    >
+                      {settings.codEnabled ? 'Enabled' : 'Disabled'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    disabled={!isAdminRole}
-                    onClick={() =>
-                      handleSaveSettings({ codEnabled: !settings.codEnabled })
-                    }
-                    className={`cursor-pointer rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
-                      settings.codEnabled
-                        ? 'bg-success text-on-success'
-                        : 'bg-surface-container-high text-on-surface-variant'
-                    }`}
-                  >
-                    {settings.codEnabled ? 'Enabled' : 'Disabled'}
-                  </button>
+
+                  <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-title text-[16px] font-semibold">
+                        SafePay Gateway ({settings.safepayMode})
+                      </h3>
+                      <p className="font-body text-[13px] text-on-surface-variant">
+                        Online card payments with HMAC verification.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!isAdminRole || savingSettings}
+                      onClick={() =>
+                        handleSaveSettings({
+                          safepayEnabled: !settings.safepayEnabled,
+                        })
+                      }
+                      className={`cursor-pointer whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
+                        settings.safepayEnabled
+                          ? 'bg-success text-on-success'
+                          : 'bg-surface-container-high text-on-surface-variant'
+                      }`}
+                    >
+                      {settings.safepayEnabled ? 'Enabled' : 'Disabled'}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="rounded-lg border border-outline-variant bg-surface p-5 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-title text-[16px] font-semibold">
-                      SafePay Gateway ({settings.safepayMode})
-                    </h3>
-                    <p className="font-body text-[13px] text-on-surface-variant">
-                      Online card payments with HMAC verification.
+                <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
+                  {orders.length === 0 ? (
+                    <p className="py-10 text-center font-body text-[13px] text-on-surface-variant">
+                      No payment transactions recorded yet.
                     </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!isAdminRole}
-                    onClick={() =>
-                      handleSaveSettings({
-                        safepayEnabled: !settings.safepayEnabled,
-                      })
-                    }
-                    className={`cursor-pointer rounded-full px-4 py-1.5 font-label text-[12px] font-semibold disabled:opacity-50 ${
-                      settings.safepayEnabled
-                        ? 'bg-success text-on-success'
-                        : 'bg-surface-container-high text-on-surface-variant'
-                    }`}
-                  >
-                    {settings.safepayEnabled ? 'Enabled' : 'Disabled'}
-                  </button>
+                  ) : (
+                    <table className="w-full min-w-[560px] text-left font-body text-[13px]">
+                      <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
+                        <tr>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Order
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Method
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Tracker
+                          </th>
+                          <th className="p-3 font-label text-[11px] uppercase tracking-wider">
+                            Status
+                          </th>
+                          <th className="p-3 text-right font-label text-[11px] uppercase tracking-wider">
+                            Amount
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant">
+                        {orders.map((o) => (
+                          <tr
+                            key={o.id}
+                            onClick={() => setSelectedOrder(o)}
+                            className="cursor-pointer hover:bg-surface-container-low/60 transition-colors"
+                          >
+                            <td className="p-3 font-mono text-[12px] font-semibold text-primary">
+                              #{o.orderNumber}
+                            </td>
+                            <td className="p-3">{o.paymentMethod}</td>
+                            <td className="p-3 font-mono text-[11px] text-on-surface-variant">
+                              {o.safepayTracker || 'COD-Handover'}
+                            </td>
+                            <td
+                              className={`p-3 font-semibold ${getPaymentStatusTone(
+                                o.paymentStatus
+                              )}`}
+                            >
+                              {o.paymentStatus}
+                            </td>
+                            <td className="p-3 text-right font-semibold tabular-nums">
+                              {formatRs(o.total)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </div>
-
-              <div className="rounded-lg border border-outline-variant bg-surface overflow-x-auto">
-                <table className="w-full text-left font-body text-[13px]">
-                  <thead className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant">
-                    <tr>
-                      <th className="p-3">Order</th>
-                      <th className="p-3">Method</th>
-                      <th className="p-3">Tracker</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-outline-variant">
-                    {orders.map((o) => (
-                      <tr key={o.id}>
-                        <td className="p-3 font-mono text-[12px]">
-                          {o.orderNumber}
-                        </td>
-                        <td className="p-3">{o.paymentMethod}</td>
-                        <td className="p-3 font-mono text-[11px] text-on-surface-variant">
-                          {o.safepayTracker || 'COD-Handover'}
-                        </td>
-                        <td className="p-3">{o.paymentStatus}</td>
-                        <td className="p-3 text-right font-semibold tabular-nums">
-                          {formatRs(o.total)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+            ))}
 
           {/* HOMEPAGE MANAGEMENT */}
-          {activeTab === 'homepage' && settings && (
+          {activeTab === 'homepage' && (loadingData || !settings) && (
+            <SettingsFormSkeleton fields={4} />
+          )}
+          {activeTab === 'homepage' && !loadingData && settings && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1403,15 +1929,24 @@ export function AdminPanelClient() {
 
               <button
                 type="submit"
-                className="w-fit cursor-pointer rounded-full bg-primary px-6 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container"
+                disabled={savingSettings}
+                className="inline-flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-primary px-6 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container disabled:opacity-60"
               >
-                Publish Homepage Copy
+                {savingSettings && (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                )}
+                <span>
+                  {savingSettings ? 'Publishing...' : 'Publish Homepage Copy'}
+                </span>
               </button>
             </form>
           )}
 
           {/* STORE SETTINGS */}
-          {activeTab === 'settings' && settings && (
+          {activeTab === 'settings' && (loadingData || !settings) && (
+            <SettingsFormSkeleton fields={4} />
+          )}
+          {activeTab === 'settings' && !loadingData && settings && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1528,15 +2063,20 @@ export function AdminPanelClient() {
 
               <button
                 type="submit"
-                disabled={!isAdminRole}
-                className="w-fit cursor-pointer rounded-full bg-primary px-6 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container disabled:opacity-50"
+                disabled={!isAdminRole || savingSettings}
+                className="inline-flex w-fit cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-full bg-primary px-6 py-2.5 font-label text-[13px] font-semibold text-on-primary hover:bg-primary-container disabled:opacity-50"
               >
-                Save Store Settings
+                {savingSettings && (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                )}
+                <span>
+                  {savingSettings ? 'Saving...' : 'Save Store Settings'}
+                </span>
               </button>
             </form>
           )}
 
-          {activeTab === 'settings' && isAdminRole && (
+          {activeTab === 'settings' && !loadingData && isAdminRole && (
             <form
               onSubmit={handleSaveManagerAccount}
               className="mt-6 max-w-2xl rounded-lg border border-outline-variant bg-surface p-6 flex flex-col gap-4"
@@ -1892,6 +2432,18 @@ export function AdminPanelClient() {
           </div>
         </div>
       )}
+
+      <AdminOrderDetailsDrawer
+        order={selectedOrder}
+        updating={
+          Boolean(selectedOrder) &&
+          updatingOrderNumber === selectedOrder?.orderNumber
+        }
+        onClose={() => setSelectedOrder(null)}
+        onUpdate={(orderNumber, updates) =>
+          void handleUpdateOrder(orderNumber, updates)
+        }
+      />
     </div>
   );
 }
