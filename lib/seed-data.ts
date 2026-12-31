@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   bankIban: 'PK36MEZN0001230104567890',
   shipperAddress: 'Karachi, Pakistan',
   defaultCourierName: '',
+  customBrands: [],
 };
 
 export const SEED_CATEGORIES: Category[] = [

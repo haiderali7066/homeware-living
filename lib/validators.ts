@@ -25,7 +25,7 @@ export const ProductInputSchema = z.object({
   sku: z.string().trim().min(2).max(40),
   category: z.string().trim().min(2).max(80),
   categorySlug: z.string().trim().min(2).max(80).optional(),
-  brand: z.string().trim().min(2).max(80),
+  brand: z.string().trim().max(80).optional().default(''),
   price: z.number().finite().positive().max(1000000),
   originalPrice: z.number().finite().positive().max(1000000),
   description: z.string().trim().min(10).max(2000),
@@ -151,6 +151,7 @@ export const StoreSettingsUpdateSchema = z.object({
   bankIban: z.string().trim().max(80).optional(),
   shipperAddress: z.string().trim().max(240).optional(),
   defaultCourierName: z.string().trim().max(60).optional(),
+  customBrands: z.array(z.string().trim().min(1).max(80)).max(200).optional(),
 });
 
 export function slugify(input: string): string {

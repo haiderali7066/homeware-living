@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   LuArrowLeft as ArrowLeft,
+  LuBanknote as Banknote,
   LuCheck as Check,
   LuExternalLink as ExternalLink,
   LuEye as Eye,
@@ -440,6 +441,29 @@ export function AdminOrderDetailsView({
                 <option value="Refunded">Refunded</option>
               </select>
             </label>
+
+            {order.paymentMethod === 'COD' &&
+              order.orderStatus === 'Delivered' &&
+              order.paymentStatus !== 'Paid' && (
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() =>
+                    onUpdate(order.orderNumber, { paymentStatus: 'Paid' })
+                  }
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-success px-3.5 py-2.5 font-label text-[12px] font-semibold text-on-success hover:opacity-90 transition-opacity disabled:opacity-60"
+                >
+                  {updating ? (
+                    <LoaderCircle
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Banknote className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>Payment Received from Courier</span>
+                </button>
+              )}
           </section>
 
           {/* Payment Information */}

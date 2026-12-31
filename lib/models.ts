@@ -16,7 +16,7 @@ const ProductSchema = new Schema(
     sku: { type: String, required: true },
     category: { type: String, required: true, index: true },
     categorySlug: { type: String, required: true, index: true },
-    brand: { type: String, required: true, index: true },
+    brand: { type: String, default: '', index: true },
     price: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number, required: true, min: 0 },
     description: { type: String, required: true },
@@ -150,6 +150,7 @@ const StoreSettingsSchema = new Schema(
     bankIban: { type: String, default: 'PK36MEZN0001230104567890' },
     shipperAddress: { type: String, default: 'Karachi, Pakistan' },
     defaultCourierName: { type: String, default: '' },
+    customBrands: { type: [String], default: [] },
   },
   { timestamps: true }
 );

@@ -133,6 +133,7 @@ export interface StoreSettings {
   bankIban: string;
   shipperAddress?: string;
   defaultCourierName?: string;
+  customBrands?: string[];
 }
 
 export interface CustomerSummary {

@@ -209,65 +209,53 @@ export function ShippingLabelSheet({
           </colgroup>
 
           <tbody>
-            {/* ROW 1: Brand / Courier | QR | Barcode | Meta Stack */}
+            {/* ROW 1: Combined Logo + QR + Barcode (no internal lines) | Meta Stack */}
             <tr>
               <td
-                colSpan={4}
-                className="border border-black px-3 py-2 align-middle"
+                colSpan={7}
+                className="border border-black px-4 py-2.5 align-middle"
               >
-                <div className="flex items-center justify-center gap-4 min-h-[68px]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={BRAND_LOGO_PATH}
-                    alt={settings.storeName}
-                    className="h-12 max-w-[165px] w-auto object-contain grayscale contrast-125"
-                  />
-                  {resolved.courierName.trim() ? (
-                    <span className="text-[28px] font-extrabold tracking-tight leading-none text-black whitespace-nowrap">
-                      {resolved.courierName.trim()}
-                    </span>
-                  ) : (
-                    <span className="border-l border-black/40 pl-3 text-[14px] font-extrabold uppercase tracking-wider leading-tight text-black">
-                      Dispatch
-                      <br />
-                      Label
-                    </span>
-                  )}
-                </div>
-              </td>
-
-              <td
-                colSpan={1}
-                className="border border-black p-1.5 align-middle text-center"
-              >
-                {qrDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR code for order ${order.orderNumber}`}
-                    className="mx-auto h-[62px] w-[62px] object-contain"
-                    style={{ imageRendering: 'pixelated' }}
-                  />
-                ) : (
-                  <div className="mx-auto h-[62px] w-[62px] border border-dashed border-black/40 flex items-center justify-center text-[8px]">
-                    QR
+                <div className="flex items-center justify-between gap-5 min-h-[82px]">
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={BRAND_LOGO_PATH}
+                      alt={settings.storeName}
+                      className="h-[76px] max-w-[240px] w-auto object-contain grayscale contrast-125"
+                    />
+                    {resolved.courierName.trim() && (
+                      <span className="text-[28px] font-extrabold tracking-tight leading-none text-black whitespace-nowrap">
+                        {resolved.courierName.trim()}
+                      </span>
+                    )}
                   </div>
-                )}
-              </td>
 
-              <td
-                colSpan={2}
-                className="border border-black px-2.5 py-2 align-middle text-center"
-              >
-                <div className="flex flex-col items-center justify-center gap-1">
-                  <canvas
-                    ref={barcodeCanvasRef}
-                    className="h-[40px] w-full max-w-[180px] object-contain"
-                    aria-label={`Barcode ${trackingValue}`}
-                  />
-                  <span className="font-mono text-[11px] font-semibold tracking-wider tabular-nums leading-none">
-                    {trackingValue}
-                  </span>
+                  <div className="flex items-center gap-5 shrink-0">
+                    {qrDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={qrDataUrl}
+                        alt={`QR code for order ${order.orderNumber}`}
+                        className="h-[68px] w-[68px] object-contain"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    ) : (
+                      <div className="h-[68px] w-[68px] border border-dashed border-black/40 flex items-center justify-center text-[8px]">
+                        QR
+                      </div>
+                    )}
+
+                    <div className="flex flex-col items-center justify-center gap-1">
+                      <canvas
+                        ref={barcodeCanvasRef}
+                        className="h-[46px] w-[170px] object-contain"
+                        aria-label={`Barcode ${trackingValue}`}
+                      />
+                      <span className="font-mono text-[11px] font-semibold tracking-wider tabular-nums leading-none">
+                        {trackingValue}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </td>
 

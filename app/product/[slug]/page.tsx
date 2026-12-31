@@ -58,10 +58,14 @@ export default async function ProductDetailPage({
     name: product.name,
     sku: product.sku,
     description: product.description,
-    brand: {
-      '@type': 'Brand',
-      name: product.brand,
-    },
+    ...(product.brand
+      ? {
+          brand: {
+            '@type': 'Brand',
+            name: product.brand,
+          },
+        }
+      : {}),
     image: product.images.map((img) =>
       img.url.startsWith('http') ? img.url : `${appUrl}${img.url}`
     ),

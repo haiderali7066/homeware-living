@@ -115,9 +115,13 @@ export function ProductDetailClient({
         {/* Purchase Module Right */}
         <div className="lg:col-span-6 flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 font-label text-[12px] font-semibold uppercase tracking-wider text-on-surface-variant">
-              <span>{product.brand}</span>
-              <span aria-hidden="true">·</span>
+            <div className="flex flex-wrap items-center gap-2 font-label text-[12px] font-semibold uppercase tracking-wider text-on-surface-variant">
+              {product.brand && (
+                <>
+                  <span>{product.brand}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span>{product.category}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono">{product.sku}</span>

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   LuArrowLeft as ArrowLeft,
+  LuBanknote as Banknote,
   LuBoxes as Boxes,
   LuClipboardList as ClipboardList,
   LuCreditCard as CreditCard,
@@ -138,7 +139,13 @@ export function AdminPanelClient() {
   const [prodName, setProdName] = useState('');
   const [prodSku, setProdSku] = useState('');
   const [prodCategory, setProdCategory] = useState('Dinnerware & Serveware');
-  const [prodBrand, setProdBrand] = useState<string>(BRANDS[0]);
+  const [prodBrand, setProdBrand] = useState<string>('');
+  const [showQuickCategory, setShowQuickCategory] = useState(false);
+  const [quickCategoryName, setQuickCategoryName] = useState('');
+  const [savingQuickCategory, setSavingQuickCategory] = useState(false);
+  const [showQuickBrand, setShowQuickBrand] = useState(false);
+  const [quickBrandName, setQuickBrandName] = useState('');
+  const [savingQuickBrand, setSavingQuickBrand] = useState(false);
   const [prodPrice, setProdPrice] = useState('1499');
   const [prodOrigPrice, setProdOrigPrice] = useState('1999');
   const [prodStockCount, setProdStockCount] = useState('25');
@@ -337,12 +344,31 @@ export function AdminPanelClient() {
     setDataError('');
   };
 
+  const availableBrands = useMemo(() => {
+    const map = new Map<string, string>();
+    const add = (raw?: string) => {
+      const clean = (raw || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!map.has(key)) map.set(key, clean);
+    };
+    BRANDS.forEach(add);
+    (settings?.customBrands || []).forEach(add);
+    products.forEach((p) => add(p.brand));
+    add(prodBrand);
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [settings?.customBrands, products, prodBrand]);
+
   const openNewProductModal = () => {
     setEditingProduct(null);
     setProdName('');
     setProdSku(`HL-${Math.floor(100 + Math.random() * 899)}`);
     setProdCategory(categories[0]?.name || 'Dinnerware & Serveware');
-    setProdBrand(BRANDS[0]);
+    setProdBrand('');
+    setShowQuickCategory(false);
+    setQuickCategoryName('');
+    setShowQuickBrand(false);
+    setQuickBrandName('');
     setProdPrice('1999');
     setProdOrigPrice('2499');
     setProdStockCount('20');
@@ -363,7 +389,11 @@ export function AdminPanelClient() {
     setProdName(p.name);
     setProdSku(p.sku);
     setProdCategory(p.category);
-    setProdBrand(p.brand);
+    setProdBrand(p.brand || '');
+    setShowQuickCategory(false);
+    setQuickCategoryName('');
+    setShowQuickBrand(false);
+    setQuickBrandName('');
     setProdPrice(String(p.price));
     setProdOrigPrice(String(p.originalPrice));
     setProdStockCount(String(p.stockCount));
@@ -405,6 +435,104 @@ export function AdminPanelClient() {
     } finally {
       setUploadingImg(false);
       e.target.value = '';
+    }
+  };
+
+  const handleQuickCreateCategory = async () => {
+    const cleanName = quickCategoryName.trim();
+    if (!staffToken || cleanName.length < 2) {
+      showToast('Enter a category name (at least 2 characters).');
+      return;
+    }
+    const existing = categories.find(
+      (c) => c.name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      setProdCategory(existing.name);
+      setQuickCategoryName('');
+      setShowQuickCategory(false);
+      showToast(`Selected existing category "${existing.name}".`);
+      return;
+    }
+
+    setSavingQuickCategory(true);
+    try {
+      const res = await fetch('/api/categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${staffToken}`,
+        },
+        body: JSON.stringify({
+          name: cleanName,
+          iconName: 'Package',
+          description: '',
+          imageUrl: '',
+          order: categories.length + 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not create category.');
+        return;
+      }
+      setCategories((prev) => [...prev, data.category]);
+      setProdCategory(data.category.name);
+      setQuickCategoryName('');
+      setShowQuickCategory(false);
+      showToast(`Category "${data.category.name}" created.`);
+    } catch {
+      showToast('Network error while creating category.');
+    } finally {
+      setSavingQuickCategory(false);
+    }
+  };
+
+  const handleQuickCreateBrand = async () => {
+    const cleanName = quickBrandName.trim();
+    if (!staffToken || cleanName.length < 2) {
+      showToast('Enter a brand name (at least 2 characters).');
+      return;
+    }
+    const existing = availableBrands.find(
+      (b) => b.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      setProdBrand(existing);
+      setQuickBrandName('');
+      setShowQuickBrand(false);
+      showToast(`Selected existing brand "${existing}".`);
+      return;
+    }
+
+    setSavingQuickBrand(true);
+    try {
+      const nextCustomBrands = [
+        ...(settings?.customBrands || []),
+        cleanName,
+      ];
+      const res = await fetch('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${staffToken}`,
+        },
+        body: JSON.stringify({ customBrands: nextCustomBrands }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not save brand.');
+        return;
+      }
+      if (data.settings) setSettings(data.settings);
+      setProdBrand(cleanName);
+      setQuickBrandName('');
+      setShowQuickBrand(false);
+      showToast(`Brand "${cleanName}" added.`);
+    } catch {
+      showToast('Network error while adding brand.');
+    } finally {
+      setSavingQuickBrand(false);
     }
   };
 
@@ -1164,7 +1292,7 @@ export function AdminPanelClient() {
                                     {p.name}
                                   </p>
                                   <p className="font-mono text-[11px] text-on-surface-variant">
-                                    {p.sku} · {p.brand}
+                                    {p.brand ? `${p.sku} · ${p.brand}` : p.sku}
                                   </p>
                                 </div>
                               </div>
@@ -1610,6 +1738,27 @@ export function AdminPanelClient() {
                                     <option value="Failed">Failed</option>
                                     <option value="Refunded">Refunded</option>
                                   </select>
+                                  {ord.paymentMethod === 'COD' &&
+                                    ord.orderStatus === 'Delivered' &&
+                                    ord.paymentStatus !== 'Paid' && (
+                                      <button
+                                        type="button"
+                                        disabled={isSaving}
+                                        title="Mark COD payment received from courier company"
+                                        onClick={() =>
+                                          handleUpdateOrder(ord.orderNumber, {
+                                            paymentStatus: 'Paid',
+                                          })
+                                        }
+                                        className="inline-flex w-fit cursor-pointer items-center gap-1 whitespace-nowrap rounded-md bg-success px-2 py-0.5 font-label text-[10px] font-semibold text-on-success hover:opacity-90 disabled:opacity-60"
+                                      >
+                                        <Banknote
+                                          className="h-3 w-3 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                        <span>Payment Received</span>
+                                      </button>
+                                    )}
                                 </div>
                               </td>
                               <td className="px-4 py-3 align-middle">
@@ -2614,11 +2763,22 @@ export function AdminPanelClient() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold">
-                    Category
-                  </span>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-[12px] font-semibold">
+                      Category
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickCategory((prev) => !prev)}
+                      className="inline-flex cursor-pointer items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                      <span>{showQuickCategory ? 'Cancel' : 'New Category'}</span>
+                    </button>
+                  </div>
                   <select
+                    aria-label="Category"
                     value={prodCategory}
                     onChange={(e) => setProdCategory(e.target.value)}
                     className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
@@ -2629,23 +2789,95 @@ export function AdminPanelClient() {
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] font-semibold">
-                    Brand
-                  </span>
+                  {showQuickCategory && (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={quickCategoryName}
+                        onChange={(e) => setQuickCategoryName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void handleQuickCreateCategory();
+                          }
+                        }}
+                        placeholder="New category name"
+                        className="flex-1 min-w-0 rounded-md border border-outline-variant px-2.5 py-1.5 text-[13px] focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={savingQuickCategory}
+                        onClick={() => void handleQuickCreateCategory()}
+                        className="inline-flex cursor-pointer items-center gap-1 shrink-0 rounded-md bg-inverse-surface px-3 py-1.5 font-label text-[12px] font-semibold text-on-inverse-surface hover:bg-secondary-container disabled:opacity-60"
+                      >
+                        {savingQuickCategory && (
+                          <LoaderCircle className="h-3 w-3 animate-spin" />
+                        )}
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-[12px] font-semibold">
+                      Brand{' '}
+                      <span className="font-normal text-on-surface-variant">
+                        (Optional)
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickBrand((prev) => !prev)}
+                      className="inline-flex cursor-pointer items-center gap-1 font-label text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                      <span>{showQuickBrand ? 'Cancel' : 'New Brand'}</span>
+                    </button>
+                  </div>
                   <select
+                    aria-label="Brand"
                     value={prodBrand}
                     onChange={(e) => setProdBrand(e.target.value)}
                     className="rounded-[10px] border border-outline-variant px-3 py-2 text-[14px]"
                   >
-                    {BRANDS.map((b) => (
+                    <option value="">No brand (optional)</option>
+                    {availableBrands.map((b) => (
                       <option key={b} value={b}>
                         {b}
                       </option>
                     ))}
                   </select>
-                </label>
+                  {showQuickBrand && (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={quickBrandName}
+                        onChange={(e) => setQuickBrandName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void handleQuickCreateBrand();
+                          }
+                        }}
+                        placeholder="New brand name"
+                        className="flex-1 min-w-0 rounded-md border border-outline-variant px-2.5 py-1.5 text-[13px] focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={savingQuickBrand}
+                        onClick={() => void handleQuickCreateBrand()}
+                        className="inline-flex cursor-pointer items-center gap-1 shrink-0 rounded-md bg-inverse-surface px-3 py-1.5 font-label text-[12px] font-semibold text-on-inverse-surface hover:bg-secondary-container disabled:opacity-60"
+                      >
+                        {savingQuickBrand && (
+                          <LoaderCircle className="h-3 w-3 animate-spin" />
+                        )}
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
