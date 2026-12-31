@@ -131,6 +131,8 @@ export interface StoreSettings {
   bankAccountTitle: string;
   bankAccountNumber: string;
   bankIban: string;
+  shipperAddress?: string;
+  defaultCourierName?: string;
 }
 
 export interface CustomerSummary {

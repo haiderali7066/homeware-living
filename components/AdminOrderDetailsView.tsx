@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   LuArrowLeft as ArrowLeft,
   LuCheck as Check,
   LuExternalLink as ExternalLink,
+  LuEye as Eye,
+  LuEyeOff as EyeOff,
   LuLoaderCircle as LoaderCircle,
   LuMail as Mail,
   LuMapPin as MapPin,
@@ -19,6 +21,11 @@ import {
   formatPaymentMethod,
   formatRs,
 } from '@/lib/seed-data';
+import {
+  ShippingLabelSheet,
+  getDefaultLabelOptions,
+  type ShippingLabelOptions,
+} from './ShippingLabelSheet';
 import type {
   Order,
   OrderStatus,
@@ -74,10 +81,16 @@ interface AdminOrderDetailsViewProps {
 
 export function AdminOrderDetailsView({
   order,
+  settings,
   updating,
   onBack,
   onUpdate,
 }: AdminOrderDetailsViewProps) {
+  const [labelOptions, setLabelOptions] = useState<ShippingLabelOptions>(() =>
+    getDefaultLabelOptions(order, settings)
+  );
+  const [showLabelPreview, setShowLabelPreview] = useState(false);
+
   const isCancelled = order.orderStatus === 'Cancelled';
   const currentStepIdx = FULFILLMENT_STEPS.findIndex(
     (s) => s.status === order.orderStatus
@@ -94,7 +107,8 @@ export function AdminOrderDetailsView({
   const reference = order.paymentReference || order.safepayTracker || '';
 
   return (
-    <div className="print:hidden flex flex-col gap-5">
+    <>
+      <div className="print:hidden flex flex-col gap-5">
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant pb-4">
         <div className="flex flex-col gap-1">
@@ -151,14 +165,51 @@ export function AdminOrderDetailsView({
           </Link>
           <button
             type="button"
+            onClick={() => setShowLabelPreview((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-outline-variant bg-surface px-3.5 py-2 font-label text-[12px] font-semibold text-on-surface hover:border-primary transition-colors"
+          >
+            {showLabelPreview ? (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{showLabelPreview ? 'Hide Label' : 'Preview Label'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => window.print()}
             className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md bg-inverse-surface px-4 py-2 font-label text-[12px] font-semibold text-on-inverse-surface hover:bg-secondary-container transition-colors"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Print Invoice</span>
+            <span>Print Label</span>
           </button>
         </div>
       </div>
+
+      {/* Optional Live Shipping Label Preview */}
+      {showLabelPreview && settings && (
+        <section className="rounded-md border border-outline-variant bg-surface overflow-hidden">
+          <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-2.5">
+            <span className="font-label text-[12px] font-semibold text-on-surface">
+              Shipping Label Preview (Prints in B&amp;W)
+            </span>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-inverse-surface px-3 py-1 font-label text-[11px] font-semibold text-on-inverse-surface hover:bg-secondary-container"
+            >
+              <Printer className="h-3 w-3" aria-hidden="true" />
+              <span>Print Now</span>
+            </button>
+          </div>
+          <ShippingLabelSheet
+            order={order}
+            settings={settings}
+            options={labelOptions}
+            preview
+          />
+        </section>
+      )}
 
       {/* Main 2-Column Standard Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -432,6 +483,120 @@ export function AdminOrderDetailsView({
             </dl>
           </section>
 
+          {/* Shipping Label Options */}
+          <section className="rounded-md border border-outline-variant bg-surface p-5 flex flex-col gap-3">
+            <h2 className="font-title text-[14px] font-semibold text-on-surface border-b border-outline-variant pb-2.5">
+              Shipping Label Details
+            </h2>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                Tracking / CN #
+              </span>
+              <input
+                type="text"
+                value={labelOptions.trackingNumber}
+                onChange={(e) =>
+                  setLabelOptions({
+                    ...labelOptions,
+                    trackingNumber: e.target.value,
+                  })
+                }
+                placeholder={order.orderNumber}
+                className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-mono text-[12px] text-on-surface focus:border-primary focus:outline-none"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Courier
+                </span>
+                <input
+                  type="text"
+                  value={labelOptions.courierName}
+                  onChange={(e) =>
+                    setLabelOptions({
+                      ...labelOptions,
+                      courierName: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. PostEx."
+                  className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-body text-[12px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Service
+                </span>
+                <input
+                  type="text"
+                  value={labelOptions.serviceType}
+                  onChange={(e) =>
+                    setLabelOptions({
+                      ...labelOptions,
+                      serviceType: e.target.value,
+                    })
+                  }
+                  placeholder="NORMAL"
+                  className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-body text-[12px] uppercase text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Weight
+                </span>
+                <input
+                  type="text"
+                  value={labelOptions.weight}
+                  onChange={(e) =>
+                    setLabelOptions({
+                      ...labelOptions,
+                      weight: e.target.value,
+                    })
+                  }
+                  placeholder="0.50kg"
+                  className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-mono text-[12px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Fragile
+                </span>
+                <select
+                  value={labelOptions.fragile ? 'YES' : 'NO'}
+                  onChange={(e) =>
+                    setLabelOptions({
+                      ...labelOptions,
+                      fragile: e.target.value === 'YES',
+                    })
+                  }
+                  className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-body text-[12px] font-semibold text-on-surface focus:border-primary focus:outline-none"
+                >
+                  <option value="YES">YES</option>
+                  <option value="NO">NO</option>
+                </select>
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                Remarks
+              </span>
+              <input
+                type="text"
+                value={labelOptions.remarks}
+                onChange={(e) =>
+                  setLabelOptions({
+                    ...labelOptions,
+                    remarks: e.target.value,
+                  })
+                }
+                placeholder="HANDLE WITH CARE."
+                className="rounded-md border border-outline-variant bg-surface px-3 py-1.5 font-body text-[12px] text-on-surface focus:border-primary focus:outline-none"
+              />
+            </label>
+          </section>
+
           {/* Customer & Shipping */}
           <section className="rounded-md border border-outline-variant bg-surface p-5 flex flex-col gap-3">
             <h2 className="font-title text-[14px] font-semibold text-on-surface border-b border-outline-variant pb-2.5">
@@ -484,6 +649,16 @@ export function AdminOrderDetailsView({
           </section>
         </aside>
       </div>
-    </div>
+      </div>
+
+      {/* Print-only Courier Shipping Label */}
+      {settings && (
+        <ShippingLabelSheet
+          order={order}
+          settings={settings}
+          options={labelOptions}
+        />
+      )}
+    </>
   );
 }

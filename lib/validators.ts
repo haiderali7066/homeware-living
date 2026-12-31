@@ -149,6 +149,8 @@ export const StoreSettingsUpdateSchema = z.object({
   bankAccountTitle: z.string().trim().max(120).optional(),
   bankAccountNumber: z.string().trim().max(80).optional(),
   bankIban: z.string().trim().max(80).optional(),
+  shipperAddress: z.string().trim().max(240).optional(),
+  defaultCourierName: z.string().trim().max(60).optional(),
 });
 
 export function slugify(input: string): string {

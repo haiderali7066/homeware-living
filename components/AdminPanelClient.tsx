@@ -61,7 +61,6 @@ import {
   getOrderStatusTone,
   getPaymentStatusTone,
 } from './AdminOrderDetailsView';
-import { OrderInvoicePrint } from './OrderInvoicePrint';
 import { useStore } from './StoreProvider';
 
 type AdminTab =
@@ -1355,24 +1354,16 @@ export function AdminPanelClient() {
           {/* ORDERS MANAGEMENT & FULL ORDER DETAILS */}
           {activeTab === 'orders' &&
             (selectedOrder ? (
-              <>
-                <AdminOrderDetailsView
-                  order={selectedOrder}
-                  settings={settings}
-                  updating={updatingOrderNumber === selectedOrder.orderNumber}
-                  onBack={() => setSelectedOrder(null)}
-                  onUpdate={(orderNumber, updates) =>
-                    void handleUpdateOrder(orderNumber, updates)
-                  }
-                />
-                {settings && (
-                  <OrderInvoicePrint
-                    order={selectedOrder}
-                    settings={settings}
-                    mode="staff"
-                  />
-                )}
-              </>
+              <AdminOrderDetailsView
+                key={selectedOrder.orderNumber}
+                order={selectedOrder}
+                settings={settings}
+                updating={updatingOrderNumber === selectedOrder.orderNumber}
+                onBack={() => setSelectedOrder(null)}
+                onUpdate={(orderNumber, updates) =>
+                  void handleUpdateOrder(orderNumber, updates)
+                }
+              />
             ) : loadingData ? (
               <OrdersSkeleton />
             ) : (
@@ -2317,6 +2308,8 @@ export function AdminPanelClient() {
                   freeDeliveryThreshold: Number(settings.freeDeliveryThreshold),
                   whatsappNumber: settings.whatsappNumber,
                   supportEmail: settings.supportEmail,
+                  shipperAddress: settings.shipperAddress || '',
+                  defaultCourierName: settings.defaultCourierName || '',
                   safepayMode: settings.safepayMode,
                 });
               }}
@@ -2397,6 +2390,46 @@ export function AdminPanelClient() {
                     onChange={(e) =>
                       setSettings({ ...settings, supportEmail: e.target.value })
                     }
+                    className="rounded-[10px] border border-outline-variant px-4 py-2 text-[14px] disabled:opacity-60"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-semibold">
+                    Shipper Address (Printed on Labels)
+                  </span>
+                  <input
+                    type="text"
+                    disabled={!isAdminRole}
+                    value={settings.shipperAddress || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        shipperAddress: e.target.value,
+                      })
+                    }
+                    placeholder="e.g. Saddar, Karachi"
+                    className="rounded-[10px] border border-outline-variant px-4 py-2 text-[14px] disabled:opacity-60"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-semibold">
+                    Default Courier Name (Optional)
+                  </span>
+                  <input
+                    type="text"
+                    disabled={!isAdminRole}
+                    value={settings.defaultCourierName || ''}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        defaultCourierName: e.target.value,
+                      })
+                    }
+                    placeholder="e.g. PostEx., TCS, Leopards"
                     className="rounded-[10px] border border-outline-variant px-4 py-2 text-[14px] disabled:opacity-60"
                   />
                 </label>

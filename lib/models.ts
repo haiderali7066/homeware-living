@@ -148,6 +148,8 @@ const StoreSettingsSchema = new Schema(
     bankAccountTitle: { type: String, default: 'Homeware & Living' },
     bankAccountNumber: { type: String, default: '0123-0104567890' },
     bankIban: { type: String, default: 'PK36MEZN0001230104567890' },
+    shipperAddress: { type: String, default: 'Karachi, Pakistan' },
+    defaultCourierName: { type: String, default: '' },
   },
   { timestamps: true }
 );

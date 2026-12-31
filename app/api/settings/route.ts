@@ -49,6 +49,8 @@ export async function PATCH(req: NextRequest) {
       'tagline',
       'whatsappNumber',
       'supportEmail',
+      'shipperAddress',
+      'defaultCourierName',
     ] as const;
 
     const touchesAdminField = adminOnlyFields.some(

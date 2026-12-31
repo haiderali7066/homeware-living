@@ -4,19 +4,35 @@ import {
   formatPaymentMethod,
   formatRs,
 } from '@/lib/seed-data';
+import {
+  ShippingLabelSheet,
+  type ShippingLabelOptions,
+} from './ShippingLabelSheet';
 import type { Order, StoreSettings } from '@/lib/types';
 
 interface OrderInvoicePrintProps {
   order: Order;
   settings: StoreSettings;
   mode: 'staff' | 'customer';
+  labelOptions?: ShippingLabelOptions;
 }
 
 export function OrderInvoicePrint({
   order,
   settings,
   mode,
+  labelOptions,
 }: OrderInvoicePrintProps) {
+  if (mode === 'staff') {
+    return (
+      <ShippingLabelSheet
+        order={order}
+        settings={settings}
+        options={labelOptions}
+      />
+    );
+  }
+
   const invoiceDate = new Date(order.createdAt).toLocaleDateString('en-PK', {
     day: '2-digit',
     month: 'short',
@@ -65,32 +81,15 @@ export function OrderInvoicePrint({
       <div className="grid grid-cols-2 gap-8 py-5 border-b border-[#CCCCCC]">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#555555] mb-1.5">
-            {mode === 'staff' ? 'Ship To' : 'Customer & Destination'}
+            Customer &amp; Destination
           </p>
-          {mode === 'staff' ? (
-            <>
-              <p className="font-semibold text-[#111111]">{order.customerName}</p>
-              <p className="text-[#333333]">{order.address}</p>
-              <p className="text-[#333333]">
-                {order.city}
-                {order.postalCode ? `, ${order.postalCode}` : ''}
-              </p>
-              <p className="mt-1 font-mono text-[11px] text-[#333333]">
-                {order.customerPhone}
-              </p>
-              <p className="text-[11px] text-[#333333]">{order.customerEmail}</p>
-            </>
-          ) : (
-            <>
-              <p className="font-semibold text-[#111111]">
-                {order.customerName.split(' ')[0]}
-              </p>
-              <p className="text-[#333333]">
-                {order.city}
-                {order.postalCode ? `, ${order.postalCode}` : ''}
-              </p>
-            </>
-          )}
+          <p className="font-semibold text-[#111111]">
+            {order.customerName.split(' ')[0]}
+          </p>
+          <p className="text-[#333333]">
+            {order.city}
+            {order.postalCode ? `, ${order.postalCode}` : ''}
+          </p>
         </div>
 
         <div>
@@ -122,14 +121,6 @@ export function OrderInvoicePrint({
                   <td className="py-0.5 text-[#555555]">Reference / ID</td>
                   <td className="py-0.5 text-right font-mono text-[11px] text-[#111111]">
                     {reference}
-                  </td>
-                </tr>
-              )}
-              {mode === 'staff' && order.paymentSender && (
-                <tr>
-                  <td className="py-0.5 text-[#555555]">Sender</td>
-                  <td className="py-0.5 text-right text-[11px] text-[#111111]">
-                    {order.paymentSender}
                   </td>
                 </tr>
               )}
@@ -203,16 +194,6 @@ export function OrderInvoicePrint({
           </tbody>
         </table>
       </div>
-
-      {/* Customer Notes (Staff only) */}
-      {mode === 'staff' && order.notes && order.notes.trim().length > 0 && (
-        <div className="mt-6 border border-[#CCCCCC] p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#555555] mb-1">
-            Order Note
-          </p>
-          <p className="text-[12px] text-[#222222]">{order.notes}</p>
-        </div>
-      )}
 
       {/* Footer */}
       <div className="mt-10 border-t border-[#CCCCCC] pt-3 flex items-center justify-between text-[10px] text-[#555555]">

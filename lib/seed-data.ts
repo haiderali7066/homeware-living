@@ -66,6 +66,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   bankAccountTitle: 'Homeware & Living',
   bankAccountNumber: '0123-0104567890',
   bankIban: 'PK36MEZN0001230104567890',
+  shipperAddress: 'Karachi, Pakistan',
+  defaultCourierName: '',
 };
 
 export const SEED_CATEGORIES: Category[] = [
